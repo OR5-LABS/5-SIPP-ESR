@@ -1,6 +1,6 @@
-# CoreMark on Gandiva
+# CoreMark on 5-SIPP-ESR
 
-This directory contains the scripts and source files to run the [EEMBC CoreMark](https://www.eembc.org/coremark/) benchmark on the Gandiva RV32IMC processor.
+This directory contains the scripts and source files to run the [EEMBC CoreMark](https://www.eembc.org/coremark/) benchmark on the 5-SIPP-ESR RV32IMC processor.
 
 ## Toolchain & Environment
 
@@ -17,10 +17,10 @@ The benchmark is compiled for a 32-bit RISC-V target with the `IMC` extensions (
 
 ## Performance Results
 
-Gandiva achieves a score of **2.41 CoreMark/MHz** across both simulation and FPGA execution.
+5-SIPP-ESR achieves a score of **2.41 CoreMark/MHz** across both simulation and FPGA execution.
 
 ### Simulation
-- **Environment**: Verilator testbench (`tb_gandiva`)
+- **Environment**: Verilator testbench (`tb_five_sipp_esr`)
 - **Execution**: 1000 iterations
 - **Cycles per Iteration**: ~414,035 cycles
 - **CoreMark/MHz**: 2.41

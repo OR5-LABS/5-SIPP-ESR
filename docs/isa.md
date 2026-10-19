@@ -1,6 +1,6 @@
 # Instruction Set
 
-Gandiva implements **RV32IMAC** plus the full `B` bit-manipulation extension.
+5-SIPP-ESR implements **RV32IMAC** plus the full `B` bit-manipulation extension.
 
 ## Base and standard extensions
 

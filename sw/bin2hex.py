@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Convert a little-endian flat binary into one-32-bit-word-per-line hex for
-$readmemh (matches the Gandiva IMEM layout). Usage: bin2hex.py in.bin out.hex"""
+$readmemh (matches the 5-SIPP-ESR IMEM layout). Usage: bin2hex.py in.bin out.hex"""
 import sys
 data = open(sys.argv[1], "rb").read()
 if len(data) % 4:

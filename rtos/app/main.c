@@ -1,7 +1,7 @@
 /* ==========================================================================
- * main.c -- Gandiva FreeRTOS demo.
+ * main.c -- 5-SIPP-ESR FreeRTOS demo.
  *
- * Proves a REAL preemptive RTOS running on the Gandiva core (RV32IMAC,
+ * Proves a REAL preemptive RTOS running on the 5-SIPP-ESR core (RV32IMAC,
  * 5-stage in-order):
  *   - Two tasks context-switching under PREEMPTIVE CLINT timer ticks.
  *   - A producer/consumer QUEUE (Producer -> Consumer, integer payloads).
@@ -10,7 +10,7 @@
  *     never blocks voluntarily), proving the tick -- not cooperative yielding
  *     -- drives the scheduler.
  *
- * All console output goes through the Gandiva UART; the sim captures it. The
+ * All console output goes through the 5-SIPP-ESR UART; the sim captures it. The
  * Python harness (run_rtos.py) asserts the interleaving + queue values.
  *
  * Transcript vocabulary (stable, machine-checkable):

@@ -1,7 +1,7 @@
 /* ==========================================================================
- * FreeRTOSConfig.h -- Gandiva BSP.
+ * FreeRTOSConfig.h -- 5-SIPP-ESR BSP.
  *
- * Targets the Gandiva SoC CLINT for the tick:
+ * Targets the 5-SIPP-ESR SoC CLINT for the tick:
  *   CLINT base   = 0x0200_0000
  *   mtime        = 0x0200_BFF8
  *   mtimecmp     = 0x0200_4000
