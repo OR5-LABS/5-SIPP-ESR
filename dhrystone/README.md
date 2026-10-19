@@ -1,6 +1,6 @@
-# Dhrystone on Gandiva
+# Dhrystone on 5-SIPP-ESR
 
-This directory contains a bare-metal **Dhrystone 2.1** port for the **Gandiva RV32IMC** processor. Two run flows are provided: RTL simulation (Verilator) and FPGA hardware (Arty A7-100T).
+This directory contains a bare-metal **Dhrystone 2.1** port for the **5-SIPP-ESR RV32IMC** processor. Two run flows are provided: RTL simulation (Verilator) and FPGA hardware (Arty A7-100T).
 
 ## Toolchain & Environment
 
@@ -17,10 +17,10 @@ The benchmark is compiled for a 32-bit RISC-V target with the `IMC` extensions (
 
 ## Performance Results
 
-Gandiva achieves a score of **1.64 DMIPS/MHz** in simulation and **1.60 DMIPS/MHz** on FPGA execution.
+5-SIPP-ESR achieves a score of **1.64 DMIPS/MHz** in simulation and **1.60 DMIPS/MHz** on FPGA execution.
 
 ### Simulation
-- **Environment**: Verilator testbench (`tb_gandiva`)
+- **Environment**: Verilator testbench (`tb_five_sipp_esr`)
 - **Execution**: 2,000,000 iterations (industry standard)
 - **DMIPS**: Varies by simulated clock speed (50 MHz = ~82 DMIPS)
 - **DMIPS/MHz**: 1.644
@@ -53,7 +53,7 @@ dhrystone/
 ## Simulation flow
 
 The simulation script compiles the firmware and runs it through the Verilator
-`tb_gandiva` model in one command. Results are printed to stdout — no physical
+`tb_five_sipp_esr` model in one command. Results are printed to stdout — no physical
 hardware required.
 
 ### Quick start
@@ -73,7 +73,7 @@ hardware required.
 1. Calls `src/build_dhrystone.sh <RUNS>` which cross-compiles with
    `-DNUMBER_OF_RUNS=<N> -DCLK_FREQ_HZ=50000000 -O2 -march=rv32imc`.
 2. Converts the ELF to a `$readmemh`-compatible hex via `sw/bin2hex.py`.
-3. Launches `../sim/tb_gandiva +IMEM=src/dhrystone.hex`.
+3. Launches `../sim/tb_five_sipp_esr +IMEM=src/dhrystone.hex`.
 
 ## FPGA flow — Digilent Arty A7-100T
 
@@ -120,4 +120,4 @@ UART settings: **115200-8N1**. On Linux the UART device is typically
 | `read_mtime()` | Reads `mtime[31:0]` from CLINT at `0x0200_BFF8` |
 
 The firmware computes elapsed cycles as `mtime_end − mtime_start` (mtime ticks
-at `CLK_FREQ_HZ` in the Gandiva SoC) and derives DMIPS/MHz from there.
+at `CLK_FREQ_HZ` in the 5-SIPP-ESR SoC) and derives DMIPS/MHz from there.

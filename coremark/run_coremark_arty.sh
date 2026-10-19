@@ -20,9 +20,9 @@ if ! command -v vivado &> /dev/null; then
     exit 1
 fi
 
-vivado -mode batch -source gandiva_arty_a7.tcl -tclargs build
+vivado -mode batch -source five_sipp_esr_arty_a7.tcl -tclargs build
 
-echo "Done! The bitstream is available at fpga/arty_a7/build/gandiva_arty_a7.bit"
+echo "Done! The bitstream is available at fpga/arty_a7/build/five_sipp_esr_arty_a7.bit"
 
 if command -v openFPGALoader &> /dev/null; then
     echo "Loading bitstream to Arty A7 using openFPGALoader..."
@@ -41,7 +41,7 @@ if command -v openFPGALoader &> /dev/null; then
         # Start collecting serial output in background before programming
         cat $SERIAL_PORT &
         CAT_PID=$!
-        openFPGALoader -b arty_a7_100t build/gandiva_arty_a7.bit
+        openFPGALoader -b arty_a7_100t build/five_sipp_esr_arty_a7.bit
         # Wait for CoreMark to finish (~ITERATIONS/100 seconds at 100MHz + margin)
         wait $CAT_PID
     else

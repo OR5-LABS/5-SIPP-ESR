@@ -46,7 +46,7 @@ TIMEOUT=300
 # ---- Arty A7 specifics ------------------------------------------------------
 CLK_HZ=25000000           # 25 MHz (divided from 100MHz)
 PART=xc7a100tcsg324-1
-TCL_SCRIPT="$REPO_ROOT/fpga/arty_a7/gandiva_arty_a7.tcl"
+TCL_SCRIPT="$REPO_ROOT/fpga/arty_a7/five_sipp_esr_arty_a7.tcl"
 
 # ---- Parse arguments --------------------------------------------------------
 while [[ $# -gt 0 ]]; do
@@ -77,7 +77,7 @@ die()   { echo -e "${RED}[ERROR]${NC} $*" >&2; exit 1; }
 sep()   { echo -e "${CYN}$(printf '%.0s─' {1..72})${NC}"; }
 
 sep
-echo -e "${CYN}  Gandiva Dhrystone — Arty A7-100T FPGA Run${NC}"
+echo -e "${CYN}  5-SIPP-ESR Dhrystone — Arty A7-100T FPGA Run${NC}"
 echo -e "  Runs    : ${YLW}${RUNS}${NC}  (industry standard: 2 000 000)"
 echo -e "  Clock   : ${YLW}${CLK_HZ} Hz${NC}  (100 MHz)"
 echo -e "  UART    : ${UART_DEV}  @ ${BAUD}-8N1"
@@ -87,18 +87,33 @@ sep
 # STEP 1 — Toolchain detection
 # =============================================================================
 info "Detecting RISC-V toolchain..."
-TC="${RISCV_TC:-/home/yash/toolchains/xpack-riscv-none-elf-gcc-13.2.0-2/bin}"
-GCC="${GCC:-$TC/riscv-none-elf-gcc}"
-OBJCOPY="${OBJCOPY:-$TC/riscv-none-elf-objcopy}"
-
-if ! command -v "$GCC" &>/dev/null; then
-    if   command -v riscv-none-elf-gcc      &>/dev/null; then
-        GCC=riscv-none-elf-gcc; OBJCOPY=riscv-none-elf-objcopy
-    elif command -v riscv32-unknown-elf-gcc &>/dev/null; then
-        GCC=riscv32-unknown-elf-gcc; OBJCOPY=riscv32-unknown-elf-objcopy
-    else
-        die "RISC-V GCC toolchain not found. Set RISCV_TC or GCC env vars."
-    fi
+TC="${RISCV_TC:-}"
+if [[ -n "$TC" && -x "$TC/riscv-none-elf-gcc" ]]; then
+    GCC="${GCC:-$TC/riscv-none-elf-gcc}"
+    OBJCOPY="${OBJCOPY:-$TC/riscv-none-elf-objcopy}"
+elif [[ -n "$TC" && -x "$TC/riscv32-unknown-elf-gcc" ]]; then
+    GCC="${GCC:-$TC/riscv32-unknown-elf-gcc}"
+    OBJCOPY="${OBJCOPY:-$TC/riscv32-unknown-elf-objcopy}"
+elif [[ -n "$TC" && -x "$TC/riscv64-unknown-elf-gcc" ]]; then
+    GCC="${GCC:-$TC/riscv64-unknown-elf-gcc}"
+    OBJCOPY="${OBJCOPY:-$TC/riscv64-unknown-elf-objcopy}"
+elif [[ -n "$TC" && -x "$TC/riscv64-elf-gcc" ]]; then
+    GCC="${GCC:-$TC/riscv64-elf-gcc}"
+    OBJCOPY="${OBJCOPY:-$TC/riscv64-elf-objcopy}"
+elif command -v riscv-none-elf-gcc &>/dev/null; then
+    GCC="${GCC:-riscv-none-elf-gcc}"
+    OBJCOPY="${OBJCOPY:-riscv-none-elf-objcopy}"
+elif command -v riscv32-unknown-elf-gcc &>/dev/null; then
+    GCC="${GCC:-riscv32-unknown-elf-gcc}"
+    OBJCOPY="${OBJCOPY:-riscv32-unknown-elf-objcopy}"
+elif command -v riscv64-unknown-elf-gcc &>/dev/null; then
+    GCC="${GCC:-riscv64-unknown-elf-gcc}"
+    OBJCOPY="${OBJCOPY:-riscv64-unknown-elf-objcopy}"
+elif command -v riscv64-elf-gcc &>/dev/null; then
+    GCC="${GCC:-riscv64-elf-gcc}"
+    OBJCOPY="${OBJCOPY:-riscv64-elf-objcopy}"
+else
+    die "RISC-V GCC toolchain not found. Set RISCV_TC or ensure riscv-none-elf-gcc / riscv32-unknown-elf-gcc is in PATH."
 fi
 ok "Using GCC: $(command -v "$GCC")"
 
@@ -134,7 +149,7 @@ ok "firmware.mem written: $MEM_FILE"
 # =============================================================================
 # STEP 3 — Vivado synthesis / P&R (optional, skipped with --no-synth)
 # =============================================================================
-BITFILE="$BUILD_DIR/gandiva_arty_a7.bit"
+BITFILE="$BUILD_DIR/five_sipp_esr_arty_a7.bit"
 
 if [[ $DO_SYNTH -eq 1 ]]; then
     sep
@@ -157,7 +172,7 @@ set build_dir [lindex $argv 0]
 open_checkpoint "$build_dir/route.dcp"
 add_files -norecurse "$build_dir/firmware.mem"
 set_property file_type {Memory Initialization Files} [get_files firmware.mem]
-write_bitstream -force "$build_dir/gandiva_arty_a7.bit"
+write_bitstream -force "$build_dir/five_sipp_esr_arty_a7.bit"
 EOF
         vivado -mode batch -source "$BUILD_DIR/fast_rebit.tcl" -tclargs "$BUILD_DIR" \
                -log "$BUILD_DIR/vivado_rebit.log" -journal "$BUILD_DIR/vivado_rebit.jou"
@@ -190,8 +205,8 @@ info "UART device : ${UART_DEV} @ ${BAUD}-8N1  (timeout ${TIMEOUT}s)"
 #           The FPGA auto-resets the instant openFPGALoader finishes; any
 #           listener started after that races against the firmware's first bytes.
 # =============================================================================
-UART_LOG="$(mktemp /tmp/gandiva_dhry_uart.XXXXXX)"
-UART_DONE_FLAG="$(mktemp /tmp/gandiva_dhry_done.XXXXXX)"
+UART_LOG="$(mktemp /tmp/five_sipp_esr_dhry_uart.XXXXXX)"
+UART_DONE_FLAG="$(mktemp /tmp/five_sipp_esr_dhry_done.XXXXXX)"
 rm -f "$UART_DONE_FLAG"   # flag file is created by the listener when it succeeds
 
 if python3 -c "import serial" 2>/dev/null; then
@@ -299,7 +314,7 @@ wait "$UART_PID" || true
 
 if [[ -s "$UART_LOG" ]]; then
     echo
-    echo -e "${CYN}--- UART output from Gandiva @ ${BAUD}-8N1 ---${NC}"
+    echo -e "${CYN}--- UART output from 5-SIPP-ESR @ ${BAUD}-8N1 ---${NC}"
     cat "$UART_LOG"
     echo -e "${CYN}--- End of UART capture ---${NC}"
     echo

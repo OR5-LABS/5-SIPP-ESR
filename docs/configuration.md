@@ -1,6 +1,6 @@
 # Configuration Reference
 
-Gandiva is configured at build time. The most important switch is the `SECURE`
+5-SIPP-ESR is configured at build time. The most important switch is the `SECURE`
 configuration; individual features can be included or omitted to trade area for
 capability.
 
@@ -12,7 +12,7 @@ capability.
 | **`SECURE`** | Machine + User (+ user-trap delegation) | 8-region PMP + Smepmp | Standard (ECC module not yet integrated) | isolation |
 
 Enable the secure configuration with the `SECURE` RTL parameter, or at compile
-time with `-DGANDIVA_SECURE`.
+time with `-DFIVE_SIPP_ESR_SECURE`.
 
 ## Always present
 
@@ -32,7 +32,7 @@ time with `-DGANDIVA_SECURE`.
 | User mode + user-trap delegation | `SECURE` | M/U privilege; delegation follows the withdrawn `N` draft (never ratified) |
 | PMP + Smepmp | `SECURE` | 8 regions, TOR/NA4/NAPOT, `mseccfg` |
 | Register-file SECDED ECC | not yet integrated | standalone module, unit-tested with `build.sh ecc` |
-| AXI4-Lite bus | instantiate `gandiva_axi_lite` | optional; default SoC uses the native interface |
+| AXI4-Lite bus | instantiate `five_sipp_esr_axi_lite` | optional; default SoC uses the native interface |
 | FreeRTOS | `rtos/` | preemptive RTOS port + demo |
 
 ## Build-driver targets

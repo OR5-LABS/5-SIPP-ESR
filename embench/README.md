@@ -1,6 +1,6 @@
-# Embench IoT on Gandiva
+# Embench IoT on 5-SIPP-ESR
 
-This directory contains the integration scripts to run the official [Embench IoT](https://embench.org/) benchmark suite on the Gandiva RV32IMC processor. Embench is a modern, free, and open-source benchmark suite designed specifically for IoT-class embedded processors.
+This directory contains the integration scripts to run the official [Embench IoT](https://embench.org/) benchmark suite on the 5-SIPP-ESR RV32IMC processor. Embench is a modern, free, and open-source benchmark suite designed specifically for IoT-class embedded processors.
 
 ## Toolchain & Environment
 
@@ -17,7 +17,7 @@ The benchmark suite is compiled for a 32-bit RISC-V target with the `IMC` and `Z
 
 ## Performance Results
 
-Gandiva achieves a geometric mean score of **0.96 Embench Speed/MHz** across all 19 benchmarks. 
+5-SIPP-ESR achieves a geometric mean score of **0.96 Embench Speed/MHz** across all 19 benchmarks. 
 
 ### Benchmark Breakdown
 
@@ -45,7 +45,7 @@ Gandiva achieves a geometric mean score of **0.96 Embench Speed/MHz** across all
 | **Geometric mean** | **47.87** | **0.96** |
 
 ### Simulation
-- **Environment**: Verilator testbench (`tb_gandiva`)
+- **Environment**: Verilator testbench (`tb_five_sipp_esr`)
 - **Execution**: Embench standard Python test harness (`benchmark_speed.py`)
 - **Geometric Mean (Relative Speed)**: 47.87
 - **Geometric Mean (Speed/MHz)**: 0.96
@@ -63,13 +63,13 @@ embench/
 ├── run_embench.sh                Main script to run the suite in simulation
 ├── run_embench_fpga.sh           Main script to run the suite on FPGA (via Embench framework)
 ├── run_embench_fpga_simple.sh    Fast, custom script to execute existing bitstreams sequentially
-├── run_gandiva.py                Embench board-support target module for Simulation
-├── run_gandiva_fpga.py           Embench board-support target module for FPGA
+├── run_five_sipp_esr.py                Embench board-support target module for Simulation
+├── run_five_sipp_esr_fpga.py           Embench board-support target module for FPGA
 ├── embench-iot/                  Git submodule containing the official Embench source
-└── config/gandiva/               
+└── config/five_sipp_esr/               
     ├── boardsupport.c            Minimal implementations of UART putc and cycle counting
     ├── start.S                   CRT0 startup code (stack initialization, BSS clearing)
-    └── link.ld                   Linker script mapping memory for Gandiva
+    └── link.ld                   Linker script mapping memory for 5-SIPP-ESR
 ```
 
 ## Usage

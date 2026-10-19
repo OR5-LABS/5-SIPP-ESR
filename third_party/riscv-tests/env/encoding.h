@@ -1,12 +1,12 @@
 // encoding.h -- reduced RISC-V encoding constants for the riscv-tests "p"
-// environment on Gandiva.  The official riscv-tests env submodule
+// environment on 5-SIPP-ESR.  The official riscv-tests env submodule
 // (riscv-test-env, which carries the full generated encoding.h) was not
 // available in the vendored tree, so this file defines only the constants the
 // vendored rv32 test sources (and the rv64 files they include) and
 // riscv_test.h use.  Values follow the RISC-V Privileged Architecture
 // specification (same names and values as riscv-test-env/encoding.h).
-#ifndef GANDIVA_ENCODING_H
-#define GANDIVA_ENCODING_H
+#ifndef FIVE_SIPP_ESR_ENCODING_H
+#define FIVE_SIPP_ESR_ENCODING_H
 
 #define MSTATUS_SIE         0x00000002
 #define MSTATUS_MIE         0x00000008

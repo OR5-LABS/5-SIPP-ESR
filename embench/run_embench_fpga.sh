@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run_embench_fpga.sh — Run Embench IoT benchmark suite on Gandiva FPGA.
+# run_embench_fpga.sh — Run Embench IoT benchmark suite on 5-SIPP-ESR FPGA.
 #
 # Usage:  ./run_embench_fpga.sh [--no-synth]
 #   --no-synth   Skip the initial full Vivado synthesis (assume route.dcp exists).
@@ -18,18 +18,26 @@ for arg in "$@"; do
     [[ "$arg" == "--no-synth" ]] && SKIP_SYNTH=1
 done
 
-# ── Toolchain ────────────────────────────────────────────────────────────────
-TC="${RISCV_TC:-/home/yash/toolchains/xpack-riscv-none-elf-gcc-13.2.0-2/bin}"
-GCC="${GCC:-$TC/riscv-none-elf-gcc}"
-
-if ! command -v "$GCC" &>/dev/null; then
-    if command -v riscv-none-elf-gcc &>/dev/null; then
-        GCC="riscv-none-elf-gcc"
-    elif command -v riscv32-unknown-elf-gcc &>/dev/null; then
-        GCC="riscv32-unknown-elf-gcc"
-    else
-        echo "ERROR: RISC-V GCC toolchain not found." >&2; exit 1
-    fi
+TC="${RISCV_TC:-}"
+if [[ -n "$TC" && -x "$TC/riscv-none-elf-gcc" ]]; then
+    GCC="${GCC:-$TC/riscv-none-elf-gcc}"
+elif [[ -n "$TC" && -x "$TC/riscv32-unknown-elf-gcc" ]]; then
+    GCC="${GCC:-$TC/riscv32-unknown-elf-gcc}"
+elif [[ -n "$TC" && -x "$TC/riscv64-unknown-elf-gcc" ]]; then
+    GCC="${GCC:-$TC/riscv64-unknown-elf-gcc}"
+elif [[ -n "$TC" && -x "$TC/riscv64-elf-gcc" ]]; then
+    GCC="${GCC:-$TC/riscv64-elf-gcc}"
+elif command -v riscv-none-elf-gcc &>/dev/null; then
+    GCC="${GCC:-riscv-none-elf-gcc}"
+elif command -v riscv32-unknown-elf-gcc &>/dev/null; then
+    GCC="${GCC:-riscv32-unknown-elf-gcc}"
+elif command -v riscv64-unknown-elf-gcc &>/dev/null; then
+    GCC="${GCC:-riscv64-unknown-elf-gcc}"
+elif command -v riscv64-elf-gcc &>/dev/null; then
+    GCC="${GCC:-riscv64-elf-gcc}"
+else
+    echo "ERROR: RISC-V GCC toolchain not found. Set RISCV_TC or ensure riscv-none-elf-gcc / riscv32-unknown-elf-gcc is in PATH." >&2
+    exit 1
 fi
 OBJCOPY="${GCC%-gcc}-objcopy"
 
@@ -84,7 +92,7 @@ fi
 
 # ── Build benchmarks ─────────────────────────────────────────────────────────
 cd embench-iot
-CONFIG_DIR=$(realpath ../config/gandiva)
+CONFIG_DIR=$(realpath ../config/five_sipp_esr)
 BUILD_DIR="bd-riscv-fpga"
 
 cflags="-O2 -ffunction-sections -fdata-sections -march=rv32imc_zicsr -mabi=ilp32"
@@ -131,14 +139,14 @@ if [ "${SKIP_SYNTH}" -eq 0 ] || [ ! -f "${FPGA_BUILD}/route.dcp" ]; then
     echo "=== Phase 1: Full Vivado synthesis (one-time, saves route.dcp + .mmi) ==="
     # Provide a blank NOP firmware so synthesis initialises BRAMs with known content.
     python3 -c "print('00000013\n' * 16384)" > "${FPGA_BUILD}/firmware.mem"
-    vivado -mode batch -source "${FPGA_DIR}/gandiva_arty_a7_synth.tcl" \
+    vivado -mode batch -source "${FPGA_DIR}/five_sipp_esr_arty_a7_synth.tcl" \
            -tclargs "${FPGA_BUILD}" \
            -log "${FPGA_BUILD}/vivado_synth.log" \
            -journal "${FPGA_BUILD}/vivado_synth.jou"
     echo "Synthesis complete."
     echo "  Checkpoint : ${FPGA_BUILD}/route.dcp"
     echo "  MMI file   : ${FPGA_BUILD}/design.mmi"
-    echo "  Bitstream  : ${FPGA_BUILD}/gandiva_arty_a7.bit"
+    echo "  Bitstream  : ${FPGA_BUILD}/five_sipp_esr_arty_a7.bit"
 else
     echo "Skipping synthesis (--no-synth or route.dcp already exists)."
 fi
@@ -180,9 +188,9 @@ for elf in "${BENCHMARKS[@]}"; do
     # Re-synthesize with new firmware.mem and run incremental implementation
     # from the saved routed checkpoint.  Only BRAM INIT values change, so
     # Vivado skips full placement+routing (~1-2 min vs ~8 min full flow).
-    bitstream="${bench_build_dir}/gandiva_arty_a7.bit"
+    bitstream="${bench_build_dir}/five_sipp_esr_arty_a7.bit"
     echo "  Re-synthesising + incremental impl..."
-    vivado -mode batch -source "${FPGA_DIR}/gandiva_arty_a7_bench.tcl" \
+    vivado -mode batch -source "${FPGA_DIR}/five_sipp_esr_arty_a7_bench.tcl" \
            -tclargs "${FPGA_BUILD}" "${bench}" \
            -log  "${bench_build_dir}/vivado_bench.log" \
            -journal "${bench_build_dir}/vivado_bench.jou" \
@@ -262,7 +270,7 @@ done
 # ── Results ───────────────────────────────────────────────────────────────────
 echo ""
 echo "============================================================"
-echo "  Embench IoT — FPGA Results (Gandiva @ 25 MHz)"
+echo "  Embench IoT — FPGA Results (5-SIPP-ESR @ 25 MHz)"
 echo "============================================================"
 printf "  %-24s | %15s\n" "Benchmark" "Cycles"
 printf "  %-24s | %15s\n" "------------------------" "---------------"

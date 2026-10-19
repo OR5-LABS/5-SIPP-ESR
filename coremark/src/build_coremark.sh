@@ -2,24 +2,39 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-TC="${RISCV_TC:-/home/yash/toolchains/xpack-riscv-none-elf-gcc-13.2.0-2/bin}"
-GCC="${GCC:-$TC/riscv-none-elf-gcc}"
-OBJCOPY="${OBJCOPY:-$TC/riscv-none-elf-objcopy}"
-
-# Check for GCC availability
-if ! command -v "$GCC" &>/dev/null && ! command -v riscv-none-elf-gcc &>/dev/null && ! command -v riscv32-unknown-elf-gcc &>/dev/null; then
-  echo "ERROR: RISC-V GCC toolchain not found!" >&2
-  exit 1
+# Standard toolchain paths
+if [[ -d "/opt/riscv/bin" && ":$PATH:" != *":/opt/riscv/bin:"* ]]; then
+  export PATH="/opt/riscv/bin:$PATH"
 fi
 
-if ! command -v "$GCC" &>/dev/null; then
-  if command -v riscv-none-elf-gcc &>/dev/null; then
-    GCC="riscv-none-elf-gcc"
-    OBJCOPY="riscv-none-elf-objcopy"
-  elif command -v riscv32-unknown-elf-gcc &>/dev/null; then
-    GCC="riscv32-unknown-elf-gcc"
-    OBJCOPY="riscv32-unknown-elf-objcopy"
-  fi
+TC="${RISCV_TC:-}"
+if [[ -n "$TC" && -x "$TC/riscv-none-elf-gcc" ]]; then
+  GCC="${GCC:-$TC/riscv-none-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-$TC/riscv-none-elf-objcopy}"
+elif [[ -n "$TC" && -x "$TC/riscv32-unknown-elf-gcc" ]]; then
+  GCC="${GCC:-$TC/riscv32-unknown-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-$TC/riscv32-unknown-elf-objcopy}"
+elif [[ -n "$TC" && -x "$TC/riscv64-unknown-elf-gcc" ]]; then
+  GCC="${GCC:-$TC/riscv64-unknown-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-$TC/riscv64-unknown-elf-objcopy}"
+elif [[ -n "$TC" && -x "$TC/riscv64-elf-gcc" ]]; then
+  GCC="${GCC:-$TC/riscv64-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-$TC/riscv64-elf-objcopy}"
+elif command -v riscv-none-elf-gcc &>/dev/null; then
+  GCC="${GCC:-riscv-none-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-riscv-none-elf-objcopy}"
+elif command -v riscv32-unknown-elf-gcc &>/dev/null; then
+  GCC="${GCC:-riscv32-unknown-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-riscv32-unknown-elf-objcopy}"
+elif command -v riscv64-unknown-elf-gcc &>/dev/null; then
+  GCC="${GCC:-riscv64-unknown-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-riscv64-unknown-elf-objcopy}"
+elif command -v riscv64-elf-gcc &>/dev/null; then
+  GCC="${GCC:-riscv64-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-riscv64-elf-objcopy}"
+else
+  echo "ERROR: RISC-V GCC toolchain not found. Set RISCV_TC or ensure riscv-none-elf-gcc / riscv32-unknown-elf-gcc is in PATH." >&2
+  exit 1
 fi
 
 # C library: use newlib when the toolchain has it; otherwise fall back to
@@ -32,7 +47,7 @@ fi
 FLAGS="-O2 -march=rv32imc -mabi=ilp32 -nostartfiles -fno-pic -Wl,--no-relax"
 INCLUDES="-I. -Ibarebones"
 
-echo "Compiling CoreMark for Gandiva..."
+echo "Compiling CoreMark for 5-SIPP-ESR..."
 
 ITERATIONS="${1:-1}"
 

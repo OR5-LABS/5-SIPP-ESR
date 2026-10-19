@@ -1,6 +1,6 @@
 // upriv_test.S -- User mode may only access User-level CSRs (address bits
-// [9:8] == 00) and may not execute MRET. Runs on Gandiva SECURE
-// (tb/tb_gandiva_priv.sv, ./build.sh priv). PMP region0 gives U full RWX so
+// [9:8] == 00) and may not execute MRET. Runs on 5-SIPP-ESR SECURE
+// (tb/tb_five_sipp_esr_priv.sv, ./build.sh priv). PMP region0 gives U full RWX so
 // only the privilege checks under test can fault. In U-mode the program runs:
 //   1. csrr  mstatus        (0x300, Machine)    -> illegal instruction
 //   2. csrr  sscratch       (0x140, Supervisor) -> illegal instruction
