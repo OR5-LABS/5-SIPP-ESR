@@ -26,7 +26,7 @@ FAILED=()
 
 for bench_dir in "${FPGA_BUILD}"/bench_*/; do
     bench=$(basename "$bench_dir" | sed 's/^bench_//')
-    bitstream="${bench_dir}/gandiva_arty_a7.bit"
+    bitstream="${bench_dir}/five_sipp_esr_arty_a7.bit"
 
     if [ ! -f "$bitstream" ]; then
         echo "--- ${bench} --- SKIP (no bitstream)"
@@ -104,7 +104,7 @@ done
 # ── Results ───────────────────────────────────────────────────────────────────
 echo ""
 echo "============================================================"
-echo "  Embench IoT — FPGA Results (Gandiva @ 25 MHz)"
+echo "  Embench IoT — FPGA Results (5-SIPP-ESR @ 25 MHz)"
 echo "============================================================"
 printf "  %-24s | %15s\n" "Benchmark" "Cycles"
 printf "  %-24s | %15s\n" "------------------------" "---------------"

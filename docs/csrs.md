@@ -1,6 +1,6 @@
 # Control & Status Registers
 
-Gandiva implements the machine-mode CSRs required for trap handling, timers, and
+5-SIPP-ESR implements the machine-mode CSRs required for trap handling, timers, and
 identification, plus the user (`N`) and protection CSRs in the `SECURE`
 configuration.
 

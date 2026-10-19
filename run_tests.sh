@@ -18,7 +18,7 @@ cd "$(dirname "$0")"
 mkdir -p build/test-logs
 mode="${1:-check}"
 
-# Entries run by --baseline, in order (build.sh:sim builds sim/tb_gandiva,
+# Entries run by --baseline, in order (build.sh:sim builds sim/tb_five_sipp_esr,
 # which the CoreMark entry reuses).
 ENTRIES=(
   build.sh:sim build.sh:cosim build.sh:rvfi build.sh:debug build.sh:trigger

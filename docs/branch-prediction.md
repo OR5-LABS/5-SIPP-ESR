@@ -1,6 +1,6 @@
 # Branch Prediction
 
-Gandiva has a **dynamic branch predictor** in the fetch stage. In a 5-stage
+5-SIPP-ESR has a **dynamic branch predictor** in the fetch stage. In a 5-stage
 pipeline a taken branch otherwise costs a multi-cycle bubble, so prediction is a
 major contributor to the core's throughput.
 

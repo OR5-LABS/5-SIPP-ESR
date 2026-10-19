@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # ============================================================================
-# Gandiva build & test driver (Verilator; Icarus Verilog for axi/ecc/rtos).
+# 5-SIPP-ESR build & test driver (Verilator; Icarus Verilog for axi/ecc/rtos).
 #
 #   ./build.sh [sim|cosim|rvfi|debug|trigger|priv|axi|ecc|rtos|fpga|clean]
 #
-# Gandiva is the clean, golden-co-simulated 5-stage in-order RV32IMAC(+B) core.
+# 5-SIPP-ESR is the clean, golden-co-simulated 5-stage in-order RV32IMAC(+B) core.
 # The datapath leaf cells (ALU / muldiv / regfile / CSR / RVC / immgen / branch
 # / decoder / PMP) live in rtl/common; the core, SoC, UART, AXI4-Lite wrapper,
 # the hardware-trigger unit and the RISC-V Debug Module live in rtl/.
@@ -15,6 +15,12 @@
 # ============================================================================
 set -euo pipefail
 cd "$(dirname "$0")"
+
+# Standard toolchain paths
+if [[ -d "/opt/riscv/bin" && ":$PATH:" != *":/opt/riscv/bin:"* ]]; then
+  export PATH="/opt/riscv/bin:$PATH"
+fi
+
 VERILATOR="${VERILATOR:-verilator --binary --timing -Wno-fatal -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC -Wno-MULTIDRIVEN -j 4}"
 IVERILOG="${IVERILOG:-iverilog}"
 VVP="${VVP:-vvp}"
@@ -22,18 +28,18 @@ ACTION="${1:-sim}"
 
 R=rtl
 C=rtl/common
-DBG=rtl/gandiva_debug.sv
+DBG=rtl/five_sipp_esr_debug.sv
 
 # Shared datapath leaf cells, in elaboration order.
 CELLS=( \
-  "$C/gandiva_pkg.sv" "$C/gandiva_alu.sv" "$C/gandiva_regfile.sv" \
-  "$C/gandiva_muldiv.sv" "$C/gandiva_csr.sv" "$C/gandiva_rvc.sv" \
-  "$C/gandiva_immgen.sv" "$C/gandiva_branch.sv" "$C/gandiva_decode.sv" \
-  "$C/gandiva_pmp.sv" )
+  "$C/five_sipp_esr_pkg.sv" "$C/five_sipp_esr_alu.sv" "$C/five_sipp_esr_regfile.sv" \
+  "$C/five_sipp_esr_muldiv.sv" "$C/five_sipp_esr_csr.sv" "$C/five_sipp_esr_rvc.sv" \
+  "$C/five_sipp_esr_immgen.sv" "$C/five_sipp_esr_branch.sv" "$C/five_sipp_esr_decode.sv" \
+  "$C/five_sipp_esr_pmp.sv" )
 
 # Core RTL used by the SoC-level testbenches (smoke / rvfi / debug / trigger).
-CORE=( "$R/gandiva_trigger.sv" "$R/gandiva_core.sv" )
-SOC=(  "$DBG" "$R/gandiva_uart.sv" "$R/gandiva_soc.sv" )
+CORE=( "$R/five_sipp_esr_trigger.sv" "$R/five_sipp_esr_core.sv" )
+SOC=(  "$DBG" "$R/five_sipp_esr_uart.sv" "$R/five_sipp_esr_soc.sv" )
 
 # check_run <name> <PASS regex> <command...>
 # Runs the command (output shown and saved in sim/<name>.log) and fails unless
@@ -68,8 +74,8 @@ mkdir -p sim programs/build
 
 if [[ "$ACTION" == "priv" ]]; then
   # Directed M/U + PMP + N user-trap tests on a SECURE=1 core. The priv
-  # testbench instantiates gandiva_core #(.SECURE(1)) directly (no SoC).
-  echo "Building Gandiva SECURE priv/PMP/N sim..."
+  # testbench instantiates five_sipp_esr_core #(.SECURE(1)) directly (no SoC).
+  echo "Building 5-SIPP-ESR SECURE priv/PMP/N sim..."
   python3 programs/build_priv.py
   python3 programs/build_ntrap.py
   # Assembly tests (Smepmp MML, U-mode CSR/MRET privilege, PMP on AMOs)
@@ -80,8 +86,8 @@ if [[ "$ACTION" == "priv" ]]; then
     "$TCP-objcopy" -O binary -j .text "programs/build/asm_$t.elf" "programs/build/asm_$t.bin"
     python3 sw/bin2hex.py "programs/build/asm_$t.bin" "programs/build/asm_$t.hex" > /dev/null
   done
-  $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_gandiva_priv \
-    "${CELLS[@]}" "${CORE[@]}" tb/tb_gandiva_priv.sv > sim/priv_build.log 2>&1 \
+  $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr_priv \
+    "${CELLS[@]}" "${CORE[@]}" tb/tb_five_sipp_esr_priv.sv > sim/priv_build.log 2>&1 \
     || { tail -20 sim/priv_build.log; echo "priv: build FAILED"; exit 1; }
   fail=0
   for t in ustore_fault ustore_ok ecall_u ecall_m ifetch_fault ifetch_ok ucsr_u ucsr_m \
@@ -90,7 +96,7 @@ if [[ "$ACTION" == "priv" ]]; then
     [[ -f programs/build/priv_$t.hex  ]] && hex=programs/build/priv_$t.hex
     [[ -f programs/build/ntrap_$t.hex ]] && hex=programs/build/ntrap_$t.hex
     [[ -f programs/build/asm_$t.hex   ]] && hex=programs/build/asm_$t.hex
-    r=$(sim/tb_gandiva_priv +IMEM="$hex" 2>&1 | grep RESULT || true)
+    r=$(sim/tb_five_sipp_esr_priv +IMEM="$hex" 2>&1 | grep RESULT || true)
     printf "  %-16s %s\n" "$t" "${r:-RESULT: FAIL (no verdict)}"
     [[ "$r" == "RESULT: PASS" ]] || fail=1
   done
@@ -99,12 +105,12 @@ if [[ "$ACTION" == "priv" ]]; then
 fi
 
 if [[ "$ACTION" == "rtos" ]]; then
-  # Port + run a REAL preemptive RTOS (FreeRTOS) on Gandiva. Builds the kernel
-  # + RISC-V port + Gandiva BSP into an IMEM image, runs it on the SoC sim
+  # Port + run a REAL preemptive RTOS (FreeRTOS) on 5-SIPP-ESR. Builds the kernel
+  # + RISC-V port + 5-SIPP-ESR BSP into an IMEM image, runs it on the SoC sim
   # (CLINT tick + UART console) and asserts the transcript plus a negative
   # control (tick disabled -> demo stalls). See rtos/run_rtos.py, which exits
   # non-zero unless both the positive run and the negative control behave.
-  echo "Building Gandiva FreeRTOS demo (positive + negative-control images)..."
+  echo "Building 5-SIPP-ESR FreeRTOS demo (positive + negative-control images)..."
   bash rtos/build_rtos.sh
   bash rtos/build_rtos.sh neg
   echo "Running FreeRTOS demo + assertions..."
@@ -113,40 +119,40 @@ if [[ "$ACTION" == "rtos" ]]; then
 fi
 
 if [[ "$ACTION" == "debug" ]]; then
-  echo "Building Gandiva debug (JTAG DM) sim..."
-  $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_gandiva_debug \
-    "${CELLS[@]}" "${CORE[@]}" "${SOC[@]}" tb/tb_gandiva_debug.sv
-  check_run debug '^DEBUG: PASS$' sim/tb_gandiva_debug
+  echo "Building 5-SIPP-ESR debug (JTAG DM) sim..."
+  $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr_debug \
+    "${CELLS[@]}" "${CORE[@]}" "${SOC[@]}" tb/tb_five_sipp_esr_debug.sv
+  check_run debug '^DEBUG: PASS$' sim/tb_five_sipp_esr_debug
   exit 0
 fi
 
 if [[ "$ACTION" == "trigger" ]]; then
   # Hardware debug triggers (Sdtrig / mcontrol6): PC-match + store-address
   # watchpoints driven over the JTAG TAP, with negative controls.
-  echo "Building Gandiva hardware-trigger (Sdtrig/mcontrol6) sim..."
-  $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_gandiva_trigger \
-    "${CELLS[@]}" "${CORE[@]}" "${SOC[@]}" tb/tb_gandiva_trigger.sv
-  check_run trigger '^TRIGGER: PASS$' sim/tb_gandiva_trigger
+  echo "Building 5-SIPP-ESR hardware-trigger (Sdtrig/mcontrol6) sim..."
+  $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr_trigger \
+    "${CELLS[@]}" "${CORE[@]}" "${SOC[@]}" tb/tb_five_sipp_esr_trigger.sv
+  check_run trigger '^TRIGGER: PASS$' sim/tb_five_sipp_esr_trigger
   exit 0
 fi
 
 if [[ "$ACTION" == "axi" ]]; then
   # OPTIONAL AXI4-Lite MASTER bridge — standalone leaf cell + slave-mem BFM tb.
-  # The default gandiva_soc + compliance path never instantiate it (unchanged).
+  # The default five_sipp_esr_soc + compliance path never instantiate it (unchanged).
   # Runs under Icarus: the task-driven testbench times out under Verilator 5.020.
-  echo "Building Gandiva AXI4-Lite MASTER bridge sim (Icarus)..."
-  "$IVERILOG" -g2012 -I"$C" -I"$R" -o sim/tb_gandiva_axi.vvp \
-    "$C/gandiva_pkg.sv" "$R/gandiva_axi_lite.sv" tb/tb_gandiva_axi.sv
-  check_run axi '^AXI: PASS$' "$VVP" -n sim/tb_gandiva_axi.vvp
+  echo "Building 5-SIPP-ESR AXI4-Lite MASTER bridge sim (Icarus)..."
+  "$IVERILOG" -g2012 -I"$C" -I"$R" -o sim/tb_five_sipp_esr_axi.vvp \
+    "$C/five_sipp_esr_pkg.sv" "$R/five_sipp_esr_axi_lite.sv" tb/tb_five_sipp_esr_axi.sv
+  check_run axi '^AXI: PASS$' "$VVP" -n sim/tb_five_sipp_esr_axi.vvp
   exit 0
 fi
 
 if [[ "$ACTION" == "ecc" ]]; then
   # SECDED-protected register file leaf cell: single-bit correct, double detect.
   # Runs under Icarus: Verilator 5.020 aborts with an internal error on this cell.
-  echo "Building Gandiva regfile ECC (SECDED) unit sim (Icarus)..."
+  echo "Building 5-SIPP-ESR regfile ECC (SECDED) unit sim (Icarus)..."
   "$IVERILOG" -g2012 -I"$C" -o sim/tb_regfile_ecc.vvp \
-    "$C/gandiva_pkg.sv" "$C/gandiva_regfile_ecc.sv" tb/tb_regfile_ecc.sv
+    "$C/five_sipp_esr_pkg.sv" "$C/five_sipp_esr_regfile_ecc.sv" tb/tb_regfile_ecc.sv
   check_run ecc '^ECC: PASS$' "$VVP" -n sim/tb_regfile_ecc.vvp
   exit 0
 fi
@@ -154,32 +160,32 @@ fi
 if [[ "$ACTION" == "fpga" ]]; then
   echo "Building FPGA SoC sim (UART banner + LED blink)..."
   bash sw/build_fpga_hello.sh
-  $VERILATOR -DSIMULATION -I"$C" -I"$R" --Mdir sim -o tb_gandiva_fpga \
-    "${CELLS[@]}" "${CORE[@]}" "$R/gandiva_uart.sv" \
-    fpga/gandiva_fpga.sv fpga/tb_gandiva_fpga.sv
-  check_run fpga '^FPGA: PASS$' sim/tb_gandiva_fpga
+  $VERILATOR -DSIMULATION -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr_fpga \
+    "${CELLS[@]}" "${CORE[@]}" "$R/five_sipp_esr_uart.sv" \
+    fpga/five_sipp_esr_fpga.sv fpga/tb_five_sipp_esr_fpga.sv
+  check_run fpga '^FPGA: PASS$' sim/tb_five_sipp_esr_fpga
   exit 0
 fi
 
 # ---- default: smoke (+ optional cosim / rvfi) ------------------------------
 python3 programs/build_smoke.py
 echo "Compiling..."
-$VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_gandiva \
-  "${CELLS[@]}" "${CORE[@]}" "${SOC[@]}" tb/tb_gandiva.sv
+$VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr \
+  "${CELLS[@]}" "${CORE[@]}" "${SOC[@]}" tb/tb_five_sipp_esr.sv
 echo "Running smoke..."
-check_run smoke '^\[TB\] PASS$' sim/tb_gandiva +IMEM=programs/build/smoke.hex
+check_run smoke '^\[TB\] PASS$' sim/tb_five_sipp_esr +IMEM=programs/build/smoke.hex
 
 if [[ "$ACTION" == "cosim" ]]; then
   echo "Co-simulating against golden model..."
   # tools/cosim.py exits non-zero on any mismatch or an empty trace
   check_run cosim '^\[cosim\] MATCH' env VVP="" VERILATOR="$VERILATOR" python3 tools/cosim.py \
-      --hex programs/build/smoke.hex --sim sim/tb_gandiva
+      --hex programs/build/smoke.hex --sim sim/tb_five_sipp_esr
 fi
 
 if [[ "$ACTION" == "rvfi" ]]; then
   echo "Building RVFI (riscv-formal interface) self-check..."
-  $VERILATOR -DRISCV_FORMAL -I"$C" -I"$R" --Mdir sim -o tb_gandiva_rvfi \
-    "${CELLS[@]}" "${CORE[@]}" "${SOC[@]}" tb/tb_gandiva_rvfi.sv
-  check_run rvfi '^RVFI: PASS$' sim/tb_gandiva_rvfi +IMEM=programs/build/smoke.hex
+  $VERILATOR -DRISCV_FORMAL -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr_rvfi \
+    "${CELLS[@]}" "${CORE[@]}" "${SOC[@]}" tb/tb_five_sipp_esr_rvfi.sv
+  check_run rvfi '^RVFI: PASS$' sim/tb_five_sipp_esr_rvfi +IMEM=programs/build/smoke.hex
 fi
 exit 0

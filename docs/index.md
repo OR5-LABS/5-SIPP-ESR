@@ -1,6 +1,6 @@
-# Gandiva
+# 5-SIPP-ESR
 
-**Gandiva** is a clean, feature-complete **5-stage pipelined RV32IMAC** processor
+**5-SIPP-ESR** is a clean, feature-complete **5-stage pipelined RV32IMAC** processor
 core with the **`B`** bit-manipulation extension. It is built as a *golden
 reference*: every retired instruction is checked, cycle by cycle, against an
 independent RV32IM ISA model, so the RTL is known-correct rather than merely
@@ -44,4 +44,4 @@ controllers, secure elements, and FPGA soft cores.
 
 ## License
 
-Gandiva is released under the [MIT License](https://opensource.org/licenses/MIT).
+5-SIPP-ESR is released under the [MIT License](https://opensource.org/licenses/MIT).

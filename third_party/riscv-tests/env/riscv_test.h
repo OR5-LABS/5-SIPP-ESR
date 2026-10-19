@@ -1,5 +1,5 @@
 // riscv_test.h -- riscv-tests "p" (physical memory, no virtual memory)
-// environment, adapted for the Gandiva SoC (rtl/gandiva_soc.sv).  Structure and
+// environment, adapted for the 5-SIPP-ESR SoC (rtl/five_sipp_esr_soc.sv).  Structure and
 // semantics follow riscv-test-env/p/riscv_test.h (BSD license, see
 // ../LICENSE): the same reset sequence (clear x1-x31, satp=0, open PMP entry 0,
 // no delegation, trap_vector with weak mtvec_handler/stvec_handler hooks), the
@@ -7,11 +7,11 @@
 // with MPP=M, through mret) and the same PASS/FAIL protocol (ecall with
 // TESTNUM in gp, handled by trap_vector).
 //
-// Gandiva-specific changes:
+// 5-SIPP-ESR-specific changes:
 //   * Code (.text.init/.text) is linked at 0x0 (IMEM) and data (.data/.bss) at
 //     0x8000_0000 (DRAM), matching the SoC address map -- see link.ld.
 //   * trap_vector writes the result to the SoC's memory-mapped tohost register
-//     at 0x2000_0000 (a 32-bit sw, which tb/tb_gandiva.sv watches) instead of
+//     at 0x2000_0000 (a 32-bit sw, which tb/tb_five_sipp_esr.sv watches) instead of
 //     a tohost symbol polled by a host.  PASS writes 1, FAIL writes
 //     (TESTNUM<<1)|1, an unexpected trap writes TESTNUM|1337.
 #ifndef _ENV_PHYSICAL_SINGLE_CORE_H
@@ -19,7 +19,7 @@
 
 #include "encoding.h"
 
-#define GANDIVA_TOHOST 0x20000000
+#define FIVE_SIPP_ESR_TOHOST 0x20000000
 
 //-----------------------------------------------------------------------
 // Begin Macro
@@ -170,8 +170,8 @@ handle_exception:                                                       \
         /* some unhandlable exception occurred */                       \
   1:    ori TESTNUM, TESTNUM, 1337;                                     \
   write_tohost:                                                         \
-        /* Gandiva: 32-bit store to the SoC tohost register */          \
-        li t5, GANDIVA_TOHOST;                                          \
+        /* 5-SIPP-ESR: 32-bit store to the SoC tohost register */          \
+        li t5, FIVE_SIPP_ESR_TOHOST;                                          \
         sw TESTNUM, 0(t5);                                              \
         j write_tohost;                                                 \
 reset_vector:                                                           \

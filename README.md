@@ -1,10 +1,7 @@
 <div align="center">
 
-# Gandiva RISC-V Processor Core
+# 5-SIPP-ESR RISC-V Processor Core
 
-<p align="center">
-  <img src="gandiva-banner.png" alt="Gandiva Logo" width="600"/>
-</p>
 
 **A 5-stage, in-order RV32IMACB RISC-V processor core**
 
@@ -22,11 +19,9 @@
 ---
 ## Overview
 
-**Gandiva** is a high-efficiency, synthesizable 32-bit RISC-V processor core implementing the **RV32IMAC** instruction set architecture with the ratified **`B`** bit-manipulation extension (`Zba`, `Zbb`, `Zbs`), **`Zbc`** carry-less multiply, and **`Zicsr`** (`RV32IMACB_Zicsr_Zbc`). Engineered as an in-order 5-stage pipeline, Gandiva balances high performance with low area, targeting embedded control planes, real-time control, IoT edge devices, and FPGA soft-core deployments.
+**5-SIPP-ESR** is a high-efficiency, synthesizable 32-bit RISC-V processor core implementing the **RV32IMAC** instruction set architecture with the ratified **`B`** bit-manipulation extension (`Zba`, `Zbb`, `Zbs`), **`Zbc`** carry-less multiply, and **`Zicsr`** (`RV32IMACB_Zicsr_Zbc`). Engineered as an in-order 5-stage pipeline, 5-SIPP-ESR balances high performance with low area, targeting embedded control planes, real-time control, IoT edge devices, and FPGA soft-core deployments.
 
 ---
-
-![Gandiva RV — RISC-V core by OR5 Labs](gandiva_ARCHITECTURE.png)
 
 ## Key Features
 
@@ -34,7 +29,7 @@
 - **RV32IMACB_Zicsr_Zbc**: `I`, `M`, `A`, `C`, `Zicsr`, the ratified `B` extension (`Zba`, `Zbb`, `Zbs`), and `Zbc` carry-less multiply.
 - **Dynamic Branch Prediction**: 256-entry gshare predictor, 64-entry BTB, and hardware RAS.
 - **Privilege & Security** (`SECURE` build): Machine and User modes, user-level trap delegation (from the withdrawn `N` extension draft, never ratified; `misa.N` is not set), and 8-region PMP with Smepmp (`mseccfg`: machine mode lockdown `MML`, whitelist `MMWP`, rule-lock bypass `RLB`). PMP checks instruction fetches, loads, stores and atomics.
-- **Misaligned Access**: hardware unaligned load/store support. A SECDED ECC register file module (`rtl/common/gandiva_regfile_ecc.sv`) is included and unit-tested (`./build.sh ecc`) but is **not yet integrated** into the core.
+- **Misaligned Access**: hardware unaligned load/store support. A SECDED ECC register file module (`rtl/common/five_sipp_esr_regfile_ecc.sv`) is included and unit-tested (`./build.sh ecc`) but is **not yet integrated** into the core.
 - **Debug & Triggers**: RISC-V external debug over JTAG (Debug Module and JTAG DTM report debug spec 0.13 (`dmstatus.version` = 2)), plus `Sdtrig` hardware breakpoints/watchpoints using the `mcontrol6` trigger format (defined in Debug spec 1.0).
 - **Interconnect & RTOS**: Native memory bus, drop-in AXI4-Lite master bridge, and turnkey FreeRTOS port.
 
@@ -68,7 +63,7 @@
 
 ### Build-Time Configurations
 
-| Feature | Default Configuration | `SECURE` Configuration (`gandiva_core #(.SECURE(1))`) |
+| Feature | Default Configuration | `SECURE` Configuration (`five_sipp_esr_core #(.SECURE(1))`) |
 | :--- | :--- | :--- |
 | **Privilege Modes** | Machine (`M`) | Machine (`M`) + User (`U`), with user-level trap delegation (withdrawn `N` draft) |
 | **PMP Unit** | None (Flat physical memory) | 8-Region PMP + Smepmp (`mseccfg`: `MML`, `MMWP`, `RLB`) |
@@ -79,7 +74,7 @@
 
 ## Performance & Benchmarks
 
-Gandiva has been evaluated across industry-standard embedded benchmarks in bare-metal execution on physical FPGA silicon.
+5-SIPP-ESR has been evaluated across industry-standard embedded benchmarks in bare-metal execution on physical FPGA silicon.
 
 ### CoreMark
 
@@ -120,10 +115,10 @@ Synthesis and implementation were performed using **AMD Vivado 2023.2** targetin
 
 | Component / Target | Slice LUTs | Logic LUTs | LUTRAM | Registers (FF) | DSP48E1 | Block RAM (RAMB36) | Timing Slack (WNS) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Gandiva Core (OOC)** | **6,743** (10.6%) | 6,599 | 144 | **2,442** (1.9%) | **12** (5.0%) | 0 (0.0%) | Evaluated @ 50 MHz |
-| **Gandiva Reference SoC** | **6,840** (10.8%) | 6,696 | 144 | **2,488** (2.0%) | **12** (5.0%) | **16** (11.8%) | **+5.119 ns** @ 25 MHz |
+| **5-SIPP-ESR Core (OOC)** | **6,743** (10.6%) | 6,599 | 144 | **2,442** (1.9%) | **12** (5.0%) | 0 (0.0%) | Evaluated @ 50 MHz |
+| **5-SIPP-ESR Reference SoC** | **6,840** (10.8%) | 6,696 | 144 | **2,488** (2.0%) | **12** (5.0%) | **16** (11.8%) | **+5.119 ns** @ 25 MHz |
 
-- **SoC Subsystem Includes**: Gandiva Core, 64 KB dual-port BRAM memory subsystem, Memory-Mapped CLINT Timer, 115200 Baud UART, and GPIO peripheral controllers.
+- **SoC Subsystem Includes**: 5-SIPP-ESR Core, 64 KB dual-port BRAM memory subsystem, Memory-Mapped CLINT Timer, 115200 Baud UART, and GPIO peripheral controllers.
 - **Achievable Frequency**: Timing passes comfortably at 25 MHz with `+5.12 ns` positive slack on Artix-7 speed grade -1 (the +5.119 ns slack on the 40 ns constraint implies an $F_{\text{max}}$ of about 28.7 MHz).
 - **Target Board Supported**: Digilent Arty A7-100T (Artix-7).
 
@@ -132,32 +127,32 @@ Synthesis and implementation were performed using **AMD Vivado 2023.2** targetin
 ## Repository Structure
 
 ```
-gandiva/
+five_sipp_esr/
 ├── rtl/                        # Core & SoC SystemVerilog source files
-│   ├── gandiva_core.sv         # 5-stage pipeline top, forwarding, branch predictor, DM
-│   ├── gandiva_soc.sv          # Minimal SoC top (Core, IMEM/DMEM, CLINT, UART)
-│   ├── gandiva_axi_lite.sv     # AXI4-Lite Master Bridge
-│   ├── gandiva_uart.sv         # 8N1 UART peripheral controller
-│   ├── gandiva_trigger.sv      # Sdtrig hardware breakpoint & watchpoint engine
-│   ├── gandiva_debug.sv        # RISC-V External Debug Module and DTM
+│   ├── five_sipp_esr_core.sv         # 5-stage pipeline top, forwarding, branch predictor, DM
+│   ├── five_sipp_esr_soc.sv          # Minimal SoC top (Core, IMEM/DMEM, CLINT, UART)
+│   ├── five_sipp_esr_axi_lite.sv     # AXI4-Lite Master Bridge
+│   ├── five_sipp_esr_uart.sv         # 8N1 UART peripheral controller
+│   ├── five_sipp_esr_trigger.sv      # Sdtrig hardware breakpoint & watchpoint engine
+│   ├── five_sipp_esr_debug.sv        # RISC-V External Debug Module and DTM
 │   └── common/                 # Reusable datapath leaf modules
-│       ├── gandiva_pkg.sv      # Architectural package (opcodes, CSRs, types)
-│       ├── gandiva_alu.sv      # Arithmetic Logic Unit + 'B' bit-manipulation
-│       ├── gandiva_muldiv.sv   # Multi-cycle hardware multiplier and divider
-│       ├── gandiva_regfile.sv  # 32-entry dual-read single-write register file
-│       ├── gandiva_regfile_ecc.sv # SECDED ECC-protected register file
-│       ├── gandiva_csr.sv      # Control & Status Register file
-│       ├── gandiva_pmp.sv      # 8-region Physical Memory Protection checker
-│       ├── gandiva_rvc.sv      # RVC compressed instruction decompressor
-│       ├── gandiva_decode.sv   # Instruction decode unit
-│       ├── gandiva_immgen.sv   # Immediate value generator
-│       └── gandiva_branch.sv   # Branch condition comparator
+│       ├── five_sipp_esr_pkg.sv      # Architectural package (opcodes, CSRs, types)
+│       ├── five_sipp_esr_alu.sv      # Arithmetic Logic Unit + 'B' bit-manipulation
+│       ├── five_sipp_esr_muldiv.sv   # Multi-cycle hardware multiplier and divider
+│       ├── five_sipp_esr_regfile.sv  # 32-entry dual-read single-write register file
+│       ├── five_sipp_esr_regfile_ecc.sv # SECDED ECC-protected register file
+│       ├── five_sipp_esr_csr.sv      # Control & Status Register file
+│       ├── five_sipp_esr_pmp.sv      # 8-region Physical Memory Protection checker
+│       ├── five_sipp_esr_rvc.sv      # RVC compressed instruction decompressor
+│       ├── five_sipp_esr_decode.sv   # Instruction decode unit
+│       ├── five_sipp_esr_immgen.sv   # Immediate value generator
+│       └── five_sipp_esr_branch.sv   # Branch condition comparator
 ├── tb/                         # Testbenches (Smoke, RVFI, Debug, AXI, Triggers, Priv)
 ├── tools/                      # Golden RV32IM ISA model and lock-step co-simulation
 ├── sw/                         # Firmware sources, CRT0 startup, and memory generators
 ├── programs/                   # Python hex generators for directed tests
 ├── sim/                        # Verilator simulation build outputs
-├── third_party/riscv-tests/    # Vendored official riscv-tests (BSD) + Gandiva "p" env
+├── third_party/riscv-tests/    # Vendored official riscv-tests (BSD) + 5-SIPP-ESR "p" env
 ├── tests/expected.txt          # Recorded results checked by run_tests.sh
 ├── coremark/                   # EEMBC CoreMark benchmark harness & run scripts
 ├── dhrystone/                  # Dhrystone 2.1 benchmark harness & run scripts
@@ -187,8 +182,8 @@ gandiva/
 Clone the repository and run the self-checking smoke test:
 
 ```bash
-git clone https://github.com/OR5-LABS/gandiva.git
-cd gandiva
+git clone https://github.com/OR5-LABS/five_sipp_esr.git
+cd five_sipp_esr
 
 # Compile RTL with Verilator and execute the self-checking smoke program
 ./build.sh sim
@@ -262,9 +257,9 @@ recorded exit code and PASS/FAIL line counts of each entry.
 
 `./run_isa.sh` builds the official [riscv-tests](https://github.com/riscv-software-src/riscv-tests)
 (vendored in `third_party/riscv-tests`, BSD license) with a "p" environment adapted
-to Gandiva (`third_party/riscv-tests/env`), and runs each test on two configurations:
-the default core in `gandiva_soc` (`tb/tb_gandiva.sv`) and the `SECURE` core
-(`tb/tb_gandiva_priv.sv`), where the user-level tests run in U-mode. A test passes
+to 5-SIPP-ESR (`third_party/riscv-tests/env`), and runs each test on two configurations:
+the default core in `five_sipp_esr_soc` (`tb/tb_five_sipp_esr.sv`) and the `SECURE` core
+(`tb/tb_five_sipp_esr_priv.sv`), where the user-level tests run in U-mode. A test passes
 when it writes 1 to `tohost`; a copy of `rv32ui/add` with one corrupted expected
 value must fail in each configuration.
 
@@ -282,12 +277,12 @@ value must fail in each configuration.
 | **Total** | **108 passed, 1 skipped** | **109 passed** |
 
 - Skipped: `rv32mi/pmpaddr` on the default core, which has no PMP (it runs and passes on the `SECURE` core).
-- `gandiva_soc` is Harvard-style (stores cannot write IMEM, code cannot run from DRAM). `rv32ui/fence_i` (executes instructions it copied into `.data`) and `rv32uc/rvc` (stores to a word inside `.text`) therefore run on the default core with the testbench's `+IMEM_RW` option, which makes IMEM one unified code+data RAM like the FPGA SoC (`fpga/gandiva_fpga.sv`).
+- `five_sipp_esr_soc` is Harvard-style (stores cannot write IMEM, code cannot run from DRAM). `rv32ui/fence_i` (executes instructions it copied into `.data`) and `rv32uc/rvc` (stores to a word inside `.text`) therefore run on the default core with the testbench's `+IMEM_RW` option, which makes IMEM one unified code+data RAM like the FPGA SoC (`fpga/five_sipp_esr_fpga.sv`).
 
 ### Known Limitations
 
-- The SECDED ECC register file (`rtl/common/gandiva_regfile_ecc.sv`) is unit-tested but not instantiated in the core.
-- The RVC expander (`rtl/common/gandiva_rvc.sv`) also decodes `Zcb` encodings. `Zcb` is not claimed: no `Zcb` tests are run.
+- The SECDED ECC register file (`rtl/common/five_sipp_esr_regfile_ecc.sv`) is unit-tested but not instantiated in the core.
+- The RVC expander (`rtl/common/five_sipp_esr_rvc.sv`) also decodes `Zcb` encodings. `Zcb` is not claimed: no `Zcb` tests are run.
 - Unprivileged counters `cycle`/`time`/`instret` (`0xC00`-`0xC82`) are not implemented and read as 0 (`Zicntr` is not claimed; `rv32mi/zicntr` only checks that reading them does not trap). Accesses to unimplemented CSRs do not trap.
 - `mcycle`/`mcycleh` are read-only (writes are ignored). `minstret`/`minstreth` are writable.
 - In `mstatus` only `MPP` is legalized (it holds only implemented modes); other bits that have no function on this core (for example `SPP`, `TVM`, `TSR`, `FS`) are stored as written instead of reading 0.
@@ -295,7 +290,7 @@ value must fail in each configuration.
 - Misaligned atomics (`LR`/`SC`/`AMO`) are not trapped; the address is aligned down to a word.
 - `fence.i` executes as a no-op: it does not flush instructions already fetched into the pipeline.
 - `WFI` is decoded as an illegal instruction.
-- `gandiva_soc` data stores cannot write IMEM (see above); use the FPGA SoC or a unified memory for self-modifying code.
+- `five_sipp_esr_soc` data stores cannot write IMEM (see above); use the FPGA SoC or a unified memory for self-modifying code.
 - `embench/run_embench.sh` and the Arty A7 scripts are not part of `run_tests.sh` (they need scons + network access, or FPGA hardware).
 
 
@@ -347,7 +342,7 @@ cd embench && ./run_embench.sh
 
 ## FPGA Synthesis & Bring-Up
 
-Gandiva includes turnkey projects for FPGA deployment.
+5-SIPP-ESR includes turnkey projects for FPGA deployment.
 
 ### Building for Digilent Arty A7-100T
 
@@ -355,23 +350,23 @@ With Vivado sourced in your environment:
 
 ```bash
 cd fpga/arty_a7
-vivado -mode batch -source gandiva_arty_a7.tcl
+vivado -mode batch -source five_sipp_esr_arty_a7.tcl
 ```
 
-This compiles the complete Gandiva SoC with initialized bootloader firmware, integrates the USB-UART interface, and generates the bitstream.
+This compiles the complete 5-SIPP-ESR SoC with initialized bootloader firmware, integrates the USB-UART interface, and generates the bitstream.
 
 ### Programming the Board
 
 Connect the Arty A7 micro-USB cable and flash using `openFPGALoader`:
 
 ```bash
-openFPGALoader -b arty_a7_100t gandiva_arty_a7.bit
+openFPGALoader -b arty_a7_100t five_sipp_esr_arty_a7.bit
 ```
 
 Open a terminal at `115200 8N1` (e.g. `/dev/ttyUSB1`) to observe the boot sequence:
 ```text
 ========================================
- Gandiva RV32IMACB Processor SoC
+ 5-SIPP-ESR RV32IMACB Processor SoC
  Core: 5-stage in-order @ 25 MHz
 ========================================
 Booting application...
@@ -400,5 +395,5 @@ Key documentation resources:
 
 ## License
 
-Gandiva is licensed under the [MIT License](LICENSE).
+5-SIPP-ESR is licensed under the [MIT License](LICENSE).
 

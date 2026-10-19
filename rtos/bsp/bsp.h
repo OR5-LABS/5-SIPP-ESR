@@ -1,6 +1,6 @@
-/* gandiva BSP: UART console + sim exit helpers. */
-#ifndef GANDIVA_BSP_H
-#define GANDIVA_BSP_H
+/* five_sipp_esr BSP: UART console + sim exit helpers. */
+#ifndef FIVE_SIPP_ESR_BSP_H
+#define FIVE_SIPP_ESR_BSP_H
 #include <stdint.h>
 
 /* SoC MMIO */

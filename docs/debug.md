@@ -1,6 +1,6 @@
 # Debug
 
-Gandiva implements **RISC-V External Debug**: a JTAG Transport Module (DTM) plus
+5-SIPP-ESR implements **RISC-V External Debug**: a JTAG Transport Module (DTM) plus
 a Debug Module (DM) that let an external debugger halt the core and inspect or
 modify its state. Hardware triggers add self-hosted breakpoints and watchpoints.
 
@@ -22,7 +22,7 @@ program continues with the debug-written value.
 
 ## Hardware triggers
 
-Gandiva provides `mcontrol6` triggers (`rtl/gandiva_trigger.sv`):
+5-SIPP-ESR provides `mcontrol6` triggers (`rtl/five_sipp_esr_trigger.sv`):
 
 - **Execute (PC-match) breakpoint** — fire when the PC matches `tdata2`.
 - **Load/store (address-match) watchpoint** — fire when a data access matches.

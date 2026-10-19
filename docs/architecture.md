@@ -1,6 +1,6 @@
 # Architecture
 
-Gandiva is a **5-stage, in-order, single-issue** pipeline — the classic
+5-SIPP-ESR is a **5-stage, in-order, single-issue** pipeline — the classic
 fetch / decode / execute / memory / writeback arrangement. One instruction is
 fetched, executed, and retired per cycle in the common case; variable-latency
 operations (multiply, divide, misaligned access, atomics) extend transparently
@@ -33,7 +33,7 @@ through a small set of stall conditions.
 
 ## Hazard handling
 
-Gandiva has no scoreboard — correctness comes from a compact set of mechanisms:
+5-SIPP-ESR has no scoreboard — correctness comes from a compact set of mechanisms:
 
 - **Forwarding network:** results are bypassed from later stages (EX / MEM / WB)
   back to the execute stage, so back-to-back dependent instructions do not
@@ -48,12 +48,12 @@ Gandiva has no scoreboard — correctness comes from a compact set of mechanisms
 ## Datapath leaf cells
 
 The reusable datapath blocks live in
-[`rtl/common/`](https://github.com/OR5-LABS/gandiva/tree/main/rtl/common): the
+[`rtl/common/`](https://github.com/OR5-LABS/five_sipp_esr/tree/main/rtl/common): the
 ALU (with the `B` bit-manipulation ops), the multiply/divide unit, the register
 file (plus a SECDED-ECC variant), the CSR file, the immediate generator, the
 branch comparator, the instruction decoder, the RVC expander, and the PMP
 checker. The core, SoC, UART, AXI4-Lite bridge, and trigger unit live in `rtl/`;
-the Debug Module is integrated in `gandiva_core.sv`.
+the Debug Module is integrated in `five_sipp_esr_core.sv`.
 
 See [Branch Prediction](branch-prediction.md) for the predictor, and
 [Instruction Set](isa.md) for the supported ISA.

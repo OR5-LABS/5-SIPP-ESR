@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ==========================================================================
-# build_rtos.sh -- build the Gandiva FreeRTOS demo into a $readmemh IMEM hex.
+# build_rtos.sh -- build the 5-SIPP-ESR FreeRTOS demo into a $readmemh IMEM hex.
 #
-# Compiles the FreeRTOS kernel + RISC-V port + Gandiva BSP + demo app, links
-# with bsp/gandiva.ld, and emits build/rtos.hex (one 32-bit word per line).
+# Compiles the FreeRTOS kernel + RISC-V port + 5-SIPP-ESR BSP + demo app, links
+# with bsp/five_sipp_esr.ld, and emits build/rtos.hex (one 32-bit word per line).
 # ==========================================================================
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -29,13 +29,46 @@ PY
   fi
 fi
 
-# RISC-V bare-metal GCC. Tools are taken from PATH; set RISCV_TC=/path/to/bin
-# to point at a specific toolchain (e.g. an xpack riscv-none-elf-gcc).
-PFX="${RISCV_TC:+$RISCV_TC/}"
-GCC="${GCC:-${PFX}riscv-none-elf-gcc}"
-OBJCOPY="${OBJCOPY:-${PFX}riscv-none-elf-objcopy}"
-OBJDUMP="${OBJDUMP:-${PFX}riscv-none-elf-objdump}"
-SIZE="${PFX}riscv-none-elf-size"
+TC="${RISCV_TC:-}"
+if [[ -n "$TC" && -x "$TC/riscv-none-elf-gcc" ]]; then
+  GCC="${GCC:-$TC/riscv-none-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-$TC/riscv-none-elf-objcopy}"
+  OBJDUMP="${OBJDUMP:-$TC/riscv-none-elf-objdump}"
+  SIZE="${SIZE:-$TC/riscv-none-elf-size}"
+elif [[ -n "$TC" && -x "$TC/riscv32-unknown-elf-gcc" ]]; then
+  GCC="${GCC:-$TC/riscv32-unknown-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-$TC/riscv32-unknown-elf-objcopy}"
+  OBJDUMP="${OBJDUMP:-$TC/riscv32-unknown-elf-objdump}"
+  SIZE="${SIZE:-$TC/riscv32-unknown-elf-size}"
+elif [[ -n "$TC" && -x "$TC/riscv64-unknown-elf-gcc" ]]; then
+  GCC="${GCC:-$TC/riscv64-unknown-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-$TC/riscv64-unknown-elf-objcopy}"
+  OBJDUMP="${OBJDUMP:-$TC/riscv64-unknown-elf-objdump}"
+  SIZE="${SIZE:-$TC/riscv64-unknown-elf-size}"
+elif command -v riscv-none-elf-gcc &>/dev/null; then
+  GCC="${GCC:-riscv-none-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-riscv-none-elf-objcopy}"
+  OBJDUMP="${OBJDUMP:-riscv-none-elf-objdump}"
+  SIZE="${SIZE:-riscv-none-elf-size}"
+elif command -v riscv32-unknown-elf-gcc &>/dev/null; then
+  GCC="${GCC:-riscv32-unknown-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-riscv32-unknown-elf-objcopy}"
+  OBJDUMP="${OBJDUMP:-riscv32-unknown-elf-objdump}"
+  SIZE="${SIZE:-riscv32-unknown-elf-size}"
+elif command -v riscv64-unknown-elf-gcc &>/dev/null; then
+  GCC="${GCC:-riscv64-unknown-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-riscv64-unknown-elf-objcopy}"
+  OBJDUMP="${OBJDUMP:-riscv64-unknown-elf-objdump}"
+  SIZE="${SIZE:-riscv64-unknown-elf-size}"
+elif command -v riscv64-elf-gcc &>/dev/null; then
+  GCC="${GCC:-riscv64-elf-gcc}"
+  OBJCOPY="${OBJCOPY:-riscv64-elf-objcopy}"
+  OBJDUMP="${OBJDUMP:-riscv64-elf-objdump}"
+  SIZE="${SIZE:-riscv64-elf-size}"
+else
+  echo "ERROR: RISC-V GCC toolchain not found. Set RISCV_TC or ensure riscv-none-elf-gcc / riscv32-unknown-elf-gcc is in PATH." >&2
+  exit 1
+fi
 
 K=FreeRTOS-Kernel
 PORT=$K/portable/GCC/RISC-V
@@ -51,7 +84,7 @@ fi
 
 mkdir -p build
 
-# rv32imac (Gandiva is RV32IMAC); ilp32 ABI; freestanding; no relax so gp/la
+# rv32imac (5-SIPP-ESR is RV32IMAC); ilp32 ABI; freestanding; no relax so gp/la
 # and the .data LMA stay put for our hand-rolled crt0.
 # C library headers: newlib when the toolchain has it, otherwise picolibc (e.g.
 # Ubuntu's gcc-riscv64-unknown-elf + picolibc-riscv64-unknown-elf). The image
@@ -98,7 +131,7 @@ done
 
 "$GCC" -march=rv32imac_zicsr_zifencei -mabi=ilp32 -nostdlib -nostartfiles \
   -fno-pic -Wl,--no-relax -Wl,--gc-sections \
-  -T bsp/gandiva.ld "${OBJS[@]}" -lgcc -o "build/${OUTBASE}.elf"
+  -T bsp/five_sipp_esr.ld "${OBJS[@]}" -lgcc -o "build/${OUTBASE}.elf"
 
 "$OBJCOPY" -O binary "build/${OUTBASE}.elf" "build/${OUTBASE}.bin"
 python3 ../sw/bin2hex.py "build/${OUTBASE}.bin" "build/${OUTBASE}.hex"
