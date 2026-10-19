@@ -1,6 +1,6 @@
 # Verification
 
-Gandiva is built as a *golden reference*, so verification is central: from quick
+5-SIPP-ESR is built as a *golden reference*, so verification is central: from quick
 self-checking smoke tests to lock-step co-simulation against an independent
 golden model and a formal interface.
 
@@ -19,8 +19,8 @@ divergence is reported at the first mismatching instruction.
 
 `run_isa.sh` builds the official riscv-tests suites the core claims (rv32ui,
 rv32um, rv32ua, rv32uc, rv32uzba, rv32uzbb, rv32uzbc, rv32uzbs, rv32mi) from
-`third_party/riscv-tests` with a Gandiva "p" environment, and runs each test on
-the default core (`gandiva_soc`) and on the `SECURE` core, where the user-level
+`third_party/riscv-tests` with a 5-SIPP-ESR "p" environment, and runs each test on
+the default core (`five_sipp_esr_soc`) and on the `SECURE` core, where the user-level
 tests run in U-mode. Result: 108 passed and 1 skipped (`rv32mi/pmpaddr`, no PMP)
 on the default core, 109 passed on the `SECURE` core. A copy of `rv32ui/add` with
 a corrupted expected value must fail in each configuration, so the harness

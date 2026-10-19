@@ -1,5 +1,5 @@
 // pmp_amo_test.S -- PMP must check atomic memory operations (A extension) like
-// loads and stores. Runs on Gandiva SECURE (tb/tb_gandiva_priv.sv,
+// loads and stores. Runs on 5-SIPP-ESR SECURE (tb/tb_five_sipp_esr_priv.sv,
 // ./build.sh priv). PMP set-up (U-mode, L=0):
 //   region0: NAPOT 64 B @ 0x8000_0000  R only
 //   region1: NAPOT 64 B @ 0x8000_0040  no access

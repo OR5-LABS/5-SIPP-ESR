@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Self-contained RV32IM golden ISA simulator for Gandiva.
+"""Self-contained RV32IM golden ISA simulator for 5-SIPP-ESR.
 
 Functional, per-instruction reference. Loads the same $readmemh image the RTL
-testbench runs and emits a retire trace in the exact format tb_gandiva.sv
+testbench runs and emits a retire trace in the exact format tb_five_sipp_esr.sv
 prints under +TRACE=1:
 
     RETIRE pc=%08x instr=%08x rdwe=%d rd=%d rdval=%08x
@@ -12,7 +12,7 @@ machine-mode CSRs, and ECALL/EBREAK/illegal -> mtvec / MRET, matching the
 core's in-order commit behaviour (a trapping instruction commits with no
 register write, then execution redirects).
 
-Memory map mirrors gandiva_soc.sv:
+Memory map mirrors five_sipp_esr_soc.sv:
     0x0000_0000.. IMEM   0x2000_0000 tohost(stop)   0x8000_0000.. DRAM
 """
 import sys

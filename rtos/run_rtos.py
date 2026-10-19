@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # ==========================================================================
-# run_rtos.py -- Self-checking Gandiva FreeRTOS demo harness.
+# run_rtos.py -- Self-checking 5-SIPP-ESR FreeRTOS demo harness.
 #
-# Runs the compiled FreeRTOS image (rtos.hex) on the Gandiva sim, captures
+# Runs the compiled FreeRTOS image (rtos.hex) on the 5-SIPP-ESR sim, captures
 # the UART console transcript, and ASSERTS the observable RTOS behaviour:
 #
 #   1. Boot banner.
@@ -29,8 +29,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CORE = os.path.dirname(HERE)                       # repo root
 C    = os.path.join(CORE, "rtl", "common")         # shared leaf cells
 R    = os.path.join(CORE, "rtl")                   # core / SoC / debug
-DBG  = os.path.join(R, "gandiva_debug.sv")
-SIM  = os.path.join(CORE, "sim", "tb_gandiva_rtos")
+DBG  = os.path.join(R, "five_sipp_esr_debug.sv")
+SIM  = os.path.join(CORE, "sim", "tb_five_sipp_esr_rtos")
 POS  = os.path.join(HERE, "build", "rtos.hex")
 NEG  = os.path.join(HERE, "build", "rtos_neg.hex")
 
@@ -43,12 +43,12 @@ def sh(cmd, **kw):
 
 def compile_tb():
     src = [
-        f"{C}/gandiva_pkg.sv", f"{C}/gandiva_alu.sv", f"{C}/gandiva_regfile.sv",
-        f"{C}/gandiva_muldiv.sv", f"{C}/gandiva_csr.sv", f"{C}/gandiva_rvc.sv",
-        f"{C}/gandiva_immgen.sv", f"{C}/gandiva_branch.sv", f"{C}/gandiva_decode.sv",
-        f"{R}/gandiva_trigger.sv", f"{R}/gandiva_core.sv",
-        DBG, f"{R}/gandiva_uart.sv", f"{R}/gandiva_soc.sv",
-        "tb/tb_gandiva_rtos.sv",
+        f"{C}/five_sipp_esr_pkg.sv", f"{C}/five_sipp_esr_alu.sv", f"{C}/five_sipp_esr_regfile.sv",
+        f"{C}/five_sipp_esr_muldiv.sv", f"{C}/five_sipp_esr_csr.sv", f"{C}/five_sipp_esr_rvc.sv",
+        f"{C}/five_sipp_esr_immgen.sv", f"{C}/five_sipp_esr_branch.sv", f"{C}/five_sipp_esr_decode.sv",
+        f"{R}/five_sipp_esr_trigger.sv", f"{R}/five_sipp_esr_core.sv",
+        DBG, f"{R}/five_sipp_esr_uart.sv", f"{R}/five_sipp_esr_soc.sv",
+        "tb/tb_five_sipp_esr_rtos.sv",
     ]
     cmd = [IVERILOG, "-g2012", "-I", C, "-I", R, "-o", SIM] + src
     r = sh(cmd)

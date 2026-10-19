@@ -1,5 +1,5 @@
-// mml_test.S -- Smepmp Machine Mode Lockdown (mseccfg.MML) on Gandiva SECURE
-// (run on tb/tb_gandiva_priv.sv by ./build.sh priv; ported from Kavacha).
+// mml_test.S -- Smepmp Machine Mode Lockdown (mseccfg.MML) on 5-SIPP-ESR SECURE
+// (run on tb/tb_five_sipp_esr_priv.sv by ./build.sh priv; ported from Kavacha).
 // With MML set, L=1 rules are M-mode-only, L=0 rules are U-mode-only, M-mode may
 // not execute from memory that matches no rule, new executable M-mode rules
 // cannot be added, and RLB cannot be set while any rule is locked.

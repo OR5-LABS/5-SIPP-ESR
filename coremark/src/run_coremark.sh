@@ -8,11 +8,11 @@ if [ ! -f src/coremark.hex ]; then
     exit 1
 fi
 
-echo "Running CoreMark on Gandiva simulation..."
+echo "Running CoreMark on 5-SIPP-ESR simulation..."
 # The testbench ends with $finish either way: fail unless it reported PASS,
 # CoreMark validated its results, and no failure was reported.
 LOG=src/coremark_sim.log
-../sim/tb_gandiva +IMEM=src/coremark.hex | tee "$LOG"
+../sim/tb_five_sipp_esr +IMEM=src/coremark.hex | tee "$LOG"
 if grep -aqE '\[TB\] (FAIL|TIMEOUT)|Errors detected' "$LOG" \
    || ! grep -aqE '^\[TB\] PASS$' "$LOG" \
    || ! grep -aq 'Correct operation validated' "$LOG"; then

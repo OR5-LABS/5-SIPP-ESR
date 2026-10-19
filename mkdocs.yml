@@ -1,7 +1,7 @@
-site_name: Gandiva
+site_name: 5-SIPP-ESR
 site_description: A clean, feature-complete 5-stage pipelined RV32IMACB processor core
-site_author: Gandiva Contributors
-copyright: Copyright &copy; 2026 Gandiva Contributors
+site_author: 5-SIPP-ESR Contributors
+copyright: Copyright &copy; 2026 5-SIPP-ESR Contributors
 
 theme:
   name: material

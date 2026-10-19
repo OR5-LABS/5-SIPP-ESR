@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# run_isa.sh -- build and run the OFFICIAL riscv-tests ISA suites on Gandiva.
+# run_isa.sh -- build and run the OFFICIAL riscv-tests ISA suites on 5-SIPP-ESR.
 #
 # The riscv-tests sources are vendored in third_party/riscv-tests (BSD license,
 # see its LICENSE; isa/ sources from riscv-tests commit 34e6b6d1e793, only the
 # suites run here plus the rv64 files they include and the scalar macros).
-# env/ holds the "p" environment adapted to Gandiva (result
+# env/ holds the "p" environment adapted to 5-SIPP-ESR (result
 # written to the tohost register at 0x2000_0000; PASS = the test writes 1).
 # Each test runs on two configurations:
 #
-#   default  the default core (SECURE=0, M-mode only) in gandiva_soc, through
-#            tb/tb_gandiva.sv. gandiva_soc is Harvard: code at 0x0 (IMEM),
+#   default  the default core (SECURE=0, M-mode only) in five_sipp_esr_soc, through
+#            tb/tb_five_sipp_esr.sv. five_sipp_esr_soc is Harvard: code at 0x0 (IMEM),
 #            data at 0x8000_0000 (DRAM), so tests are linked with env/link.ld
 #            and loaded as +IMEM / +DMEM images. The tests listed in UNIFIED
 #            below need one unified code+data memory: they are linked at 0x0
 #            (env/link_unified.ld) and run with the testbench's +IMEM_RW option.
 #   secure   the SECURE=1 core (M + U modes, 8-region PMP, Smepmp) through
-#            tb/tb_gandiva_priv.sv, whose low memory is one unified RAM; all
+#            tb/tb_five_sipp_esr_priv.sv, whose low memory is one unified RAM; all
 #            tests are linked with env/link_unified.ld. In this configuration
 #            the user-level tests (rv32u*) really run in U-mode, as the "p"
 #            environment enters them with mstatus.MPP = U.
@@ -33,9 +33,14 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 
+# Standard toolchain paths
+if [[ -d "/opt/riscv/bin" && ":$PATH:" != *":/opt/riscv/bin:"* ]]; then
+  export PATH="/opt/riscv/bin:$PATH"
+fi
+
 find_gcc() {
   local pfx
-  for pfx in "${RISCV_TC:+$RISCV_TC/}riscv-none-elf" riscv-none-elf riscv64-unknown-elf riscv32-unknown-elf; do
+  for pfx in "${RISCV_TC:+$RISCV_TC/}riscv-none-elf" "${RISCV_TC:+$RISCV_TC/}riscv32-unknown-elf" "${RISCV_TC:+$RISCV_TC/}riscv64-unknown-elf" riscv-none-elf riscv32-unknown-elf riscv64-unknown-elf riscv64-elf; do
     if command -v "$pfx-gcc" > /dev/null 2>&1; then echo "$pfx"; return 0; fi
   done
   return 1
@@ -58,7 +63,7 @@ declare -A SKIP=(
 )
 
 # default configuration: tests that write their own code region or execute
-# from their data region (gandiva_soc cannot store to IMEM or fetch from DRAM).
+# from their data region (five_sipp_esr_soc cannot store to IMEM or fetch from DRAM).
 declare -A UNIFIED=(
   [rv32ui/fence_i]="copies instructions into .data and executes them"
   [rv32uc/rvc]="test 6 stores to a data word placed in .text"
@@ -83,20 +88,20 @@ tests_of() {
 }
 
 C=rtl/common R=rtl
-CELLS=( "$C/gandiva_pkg.sv" "$C/gandiva_alu.sv" "$C/gandiva_regfile.sv"
-        "$C/gandiva_muldiv.sv" "$C/gandiva_csr.sv" "$C/gandiva_rvc.sv"
-        "$C/gandiva_immgen.sv" "$C/gandiva_branch.sv" "$C/gandiva_decode.sv"
-        "$C/gandiva_pmp.sv" "$R/gandiva_trigger.sv" "$R/gandiva_core.sv" )
+CELLS=( "$C/five_sipp_esr_pkg.sv" "$C/five_sipp_esr_alu.sv" "$C/five_sipp_esr_regfile.sv"
+        "$C/five_sipp_esr_muldiv.sv" "$C/five_sipp_esr_csr.sv" "$C/five_sipp_esr_rvc.sv"
+        "$C/five_sipp_esr_immgen.sv" "$C/five_sipp_esr_branch.sv" "$C/five_sipp_esr_decode.sv"
+        "$C/five_sipp_esr_pmp.sv" "$R/five_sipp_esr_trigger.sv" "$R/five_sipp_esr_core.sv" )
 mkdir -p "$B" sim/isa
 
 # build_sim <config> -> sim/isa/tb_<config>
 build_sim() {
   local cfg="$1" top=()
   case "$cfg" in
-    default) top=("$R/gandiva_debug.sv" "$R/gandiva_uart.sv" "$R/gandiva_soc.sv" tb/tb_gandiva.sv) ;;
-    secure)  top=(tb/tb_gandiva_priv.sv) ;;
+    default) top=("$R/five_sipp_esr_debug.sv" "$R/five_sipp_esr_uart.sv" "$R/five_sipp_esr_soc.sv" tb/tb_five_sipp_esr.sv) ;;
+    secure)  top=(tb/tb_five_sipp_esr_priv.sv) ;;
   esac
-  echo "Building Gandiva ISA-test sim, $cfg configuration (Verilator)..."
+  echo "Building 5-SIPP-ESR ISA-test sim, $cfg configuration (Verilator)..."
   if ! $VERILATOR -I"$C" -I"$R" --Mdir "sim/isa/$cfg" -o "../tb_$cfg" \
        "${CELLS[@]}" "${top[@]}" > "$B/verilator_$cfg.log" 2>&1; then
     tail -20 "$B/verilator_$cfg.log"; echo "ISA sim build failed ($cfg)"; exit 1

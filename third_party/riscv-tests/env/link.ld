@@ -1,4 +1,4 @@
-/* Gandiva adaptation of riscv-tests env/p/link.ld.  The Gandiva SoC is
+/* 5-SIPP-ESR adaptation of riscv-tests env/p/link.ld.  The 5-SIPP-ESR SoC is
    Harvard-style: code runs from IMEM at 0x0 (where the core starts after
    reset; loads may also read it), and data lives in DRAM at 0x8000_0000 (the
    only region stores can write).  run_isa.sh turns the IMEM sections and the

@@ -1,6 +1,6 @@
 # Privilege & Security
 
-Gandiva runs in **Machine mode** by default. The **`SECURE`** configuration adds
+5-SIPP-ESR runs in **Machine mode** by default. The **`SECURE`** configuration adds
 a full privilege split, memory protection, and register-file error correction —
 turning the core into a small isolation- and reliability-capable processor.
 
@@ -41,10 +41,10 @@ address in `mtval`; the Machine handler can inspect and recover.
 ## Register-file ECC (SECDED)
 
 A **SECDED** (single-error-correct, double-error-detect) register file module,
-`rtl/common/gandiva_regfile_ecc.sv`, stores each register with ECC check bits,
+`rtl/common/five_sipp_esr_regfile_ecc.sv`, stores each register with ECC check bits,
 corrects single-bit errors on read and detects double-bit errors. It is
 unit-tested on its own (`build.sh ecc`) but is **not yet integrated** into the
-Gandiva core: every configuration, including `SECURE`, currently uses the
+5-SIPP-ESR core: every configuration, including `SECURE`, currently uses the
 standard register file.
 
 ## What the tests prove
