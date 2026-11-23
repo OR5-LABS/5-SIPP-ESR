@@ -116,7 +116,26 @@ Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 
 ## Build & Test
 
-The unified driver `./build.sh` provides one-line commands for compiling and testing individual subsystems:
+A top-level **Makefile** covers standard workflows. For fine-grained control every action is also available directly through `build.sh`.
+
+### Makefile targets
+
+```bash
+make              # compile Verilator simulator + run self-checking smoke program
+make cosim        # lock-step co-simulation against golden Python RV32IM model
+make rvfi         # check RISC-V Formal Interface invariants on retirement
+make debug        # test JTAG Debug Module (halt, resume, GPR/CSR access, stepping)
+make trigger      # verify Sdtrig hardware breakpoints and watchpoints
+make priv         # run SECURE config tests (M/U privilege, PMP, Smepmp MML)
+make axi          # test AXI4-Lite master bridge against slave-memory BFM
+make ecc          # unit-test the standalone SECDED ECC register file module
+make fpga         # simulate the FPGA SoC (UART banner + LED blink)
+make rtos         # build and run preemptive FreeRTOS multitasking test
+make isa          # official riscv-tests ISA suites on default + SECURE cores
+make test         # run all regression entries against tests/expected.txt
+make clean        # clean simulation artifacts and build directories
+make help         # display target help
+```
 
 ### All `build.sh` actions
 
