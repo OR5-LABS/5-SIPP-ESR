@@ -122,6 +122,9 @@ A top-level **Makefile** covers standard workflows. For fine-grained control eve
 
 ```bash
 make              # compile Verilator simulator + run self-checking smoke program
+make bench        # run CoreMark and Dhrystone 2.1 benchmarks
+make coremark     # run CoreMark 1.0 benchmark (Verilator simulation)
+make dhrystone    # run Dhrystone 2.1 benchmark (Verilator simulation)
 make cosim        # lock-step co-simulation against golden Python RV32IM model
 make rvfi         # check RISC-V Formal Interface invariants on retirement
 make debug        # test JTAG Debug Module (halt, resume, GPR/CSR access, stepping)

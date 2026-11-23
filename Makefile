@@ -1,11 +1,19 @@
 # Makefile -- top-level entry point for 5-SIPP-ESR workflows
 
-.PHONY: all sim cosim rvfi debug trigger priv axi ecc rtos fpga isa test clean help
+.PHONY: all sim cosim rvfi debug trigger priv axi ecc rtos fpga isa test bench coremark dhrystone clean help
 
 all: sim
 
 sim:
 	./build.sh sim
+
+bench: coremark dhrystone
+
+coremark:
+	cd coremark && ./run_coremark.sh
+
+dhrystone:
+	cd dhrystone && ./run_dhrystone.sh
 
 cosim:
 	./build.sh cosim
@@ -48,6 +56,9 @@ help:
 	@echo "5-SIPP-ESR Build & Test Targets:"
 	@echo "  make              compile RTL & run self-checking smoke test via Verilator"
 	@echo "  make sim          compile and run smoke test"
+	@echo "  make bench        run CoreMark and Dhrystone 2.1 benchmarks"
+	@echo "  make coremark     run CoreMark benchmark"
+	@echo "  make dhrystone    run Dhrystone 2.1 benchmark"
 	@echo "  make cosim        lock-step co-simulation against golden Python model"
 	@echo "  make rvfi         check RISC-V Formal Interface invariants on retirement"
 	@echo "  make debug        test JTAG Debug Module"
