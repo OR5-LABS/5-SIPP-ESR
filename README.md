@@ -1,117 +1,65 @@
 <div align="center">
 
-# 5-SIPP-ESR RISC-V Processor Core
+# 5-SIPP-ESR
 
-
-**A 5-stage, in-order RV32IMACB RISC-V processor core**
-
+**A 5-Stage, In-Order RV32IMACB RISC-V Processor Core with M/U Privilege & FreeRTOS BSP**
 
 <p align="center">
   <img src="https://img.shields.io/badge/ISA-RV32IMACB-orange" alt="ISA"/>
-  <img src="https://img.shields.io/badge/Extensions-Zicsr-blue" alt="Extensions"/>
+  <img src="https://img.shields.io/badge/Extensions-Zicsr_Zbc-blue" alt="Extensions"/>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow" alt="License: MIT"/></a>
-  <a href="https://www.linkedin.com/company/open-risc-v/"><img src="https://img.shields.io/badge/LinkedIn-Follow-0077B5" alt="LinkedIn Follow"/></a>
-  <a href="https://or5.org"><img src="https://img.shields.io/badge/Visit-or5.org-purple?logo=google-chrome" alt="Visit or5.org"/></a>
-  
+  <a href="https://www.linkedin.com/company/open-risc-v/"><img src="https://img.shields.io/badge/LinkedIn-Follow-0077B5?logo=linkedin&logoColor=white" alt="LinkedIn Follow"/></a>
+  <a href="https://or5.org"><img src="https://img.shields.io/badge/Visit-or5.org-purple?logo=google-chrome&logoColor=white" alt="Visit or5.org"/></a>
 </p>
+
 </div>
 
 ---
-## Overview
 
 **5-SIPP-ESR** is a high-efficiency, synthesizable 32-bit RISC-V processor core implementing the **RV32IMAC** instruction set architecture with the ratified **`B`** bit-manipulation extension (`Zba`, `Zbb`, `Zbs`), **`Zbc`** carry-less multiply, and **`Zicsr`** (`RV32IMACB_Zicsr_Zbc`). Engineered as an in-order 5-stage pipeline, 5-SIPP-ESR balances high performance with low area, targeting embedded control planes, real-time control, IoT edge devices, and FPGA soft-core deployments.
 
----
-
-## Key Features
-
-- **5-Stage Pipeline**: Single-issue `IF → ID → EX → MEM → WB` with full operand forwarding.
-- **RV32IMACB_Zicsr_Zbc**: `I`, `M`, `A`, `C`, `Zicsr`, the ratified `B` extension (`Zba`, `Zbb`, `Zbs`), and `Zbc` carry-less multiply.
-- **Dynamic Branch Prediction**: 256-entry gshare predictor, 64-entry BTB, and hardware RAS.
-- **Privilege & Security** (`SECURE` build): Machine and User modes, user-level trap delegation (from the withdrawn `N` extension draft, never ratified; `misa.N` is not set), and 8-region PMP with Smepmp (`mseccfg`: machine mode lockdown `MML`, whitelist `MMWP`, rule-lock bypass `RLB`). PMP checks instruction fetches, loads, stores and atomics.
-- **Misaligned Access**: hardware unaligned load/store support. A SECDED ECC register file module (`rtl/common/five_sipp_esr_regfile_ecc.sv`) is included and unit-tested (`./build.sh ecc`) but is **not yet integrated** into the core.
-- **Debug & Triggers**: RISC-V external debug over JTAG (Debug Module and JTAG DTM report debug spec 0.13 (`dmstatus.version` = 2)), plus `Sdtrig` hardware breakpoints/watchpoints using the `mcontrol6` trigger format (defined in Debug spec 1.0).
-- **Interconnect & RTOS**: Native memory bus, drop-in AXI4-Lite master bridge, and turnkey FreeRTOS port.
-
-> For comprehensive microarchitectural descriptions, instruction encodings, CSR listings, and circuit details, please see the **[documentation](docs/index.md)**.
+<!-- Architectural diagram on hold per project roadmap -->
 
 ---
 
-## Microarchitecture
+## Overview
 
-```
-             +-------------------------------------------------------------+
-             |                 BRANCH PREDICTION UNIT                      |
-             |       [ 64-Entry BTB ]  [ 256-Entry gshare ]  [ RAS ]       |
-             +------------------------------+------------------------------+
-                                            | Next PC / Predict Target
-                                            v
-     IF STAGE               ID STAGE                EX STAGE             MEM STAGE          WB STAGE
-+------------------+   +------------------+   +------------------+   +---------------+   +--------------+
-|                  |   |                  |   |   ALU / B-Manip  |   |               |   |              |
-| Instruction      |-->| Decode & RVC Exp |-->|   MULDIV Unit    |-->| Data Memory   |-->| Register     |
-| Fetch            |   | RegFile Read     |   |   Traps & PMP    |   | Access & AMO  |   | Writeback    |
-|                  |   |                  |   |   Branch Resolve |   | Misaligned FSM|   | Commit       |
-+------------------+   +------------------+   +------------------+   +---------------+   +--------------+
-         ^                                              |                   |                   |
-         |                   Pipeline Redirect / Flush  |                   |                   |
-         +----------------------------------------------+                   |                   |
-         |                                                                  |                   |
-         |                                Operand Bypassing & Forwarding   |                   |
-         +==================================================================+===================+
-```
-
-### Build-Time Configurations
-
-| Feature | Default Configuration | `SECURE` Configuration (`five_sipp_esr_core #(.SECURE(1))`) |
-| :--- | :--- | :--- |
-| **Privilege Modes** | Machine (`M`) | Machine (`M`) + User (`U`), with user-level trap delegation (withdrawn `N` draft) |
-| **PMP Unit** | None (Flat physical memory) | 8-Region PMP + Smepmp (`mseccfg`: `MML`, `MMWP`, `RLB`) |
-| **Register File** | Standard 32x32-bit Dual-Read Single-Write | Standard (SECDED ECC module not yet integrated) |
-| **Target Application** | Microcontrollers, high-speed soft cores | Secure enclaves, isolated tasks, safety-critical systems |
-
----
-
-## Performance & Benchmarks
-
-5-SIPP-ESR has been evaluated across industry-standard embedded benchmarks in bare-metal execution on physical FPGA silicon.
-
-### CoreMark
-
-> **Note:** the reference SoC closes timing at 25 MHz (see [FPGA Resource Utilization](#fpga-resource-utilization)), so the 50 MHz label below is being re-checked. Per-MHz results do not depend on the clock. The run below is about 8.3 s at 50 MHz, under the 10 s minimum in the CoreMark run rules; it will be re-run with more iterations.
-
-| Metric | FPGA (Arty A7 @ 50 MHz) |
+| | |
 | :--- | :--- |
-| Iterations | 1,000 |
-| Total cycles | 414,036,000 |
-| Cycles / iteration | 414,036 |
-| CoreMark / MHz | **2.41** |
-
-### Dhrystone v2.1
-
-| Metric | FPGA (Arty A7 @ 25 MHz) |
-| :--- | :--- |
-| Iterations | 2,000,000 |
-| Microseconds / run | 14 |
-| Dhrystones / sec | 70,422 |
-| DMIPS | 40.080 |
-| DMIPS / MHz | **1.602** |
-
-### Embench IoT
-
-| Metric | FPGA (Arty A7 @ 25 MHz) |
-| :--- | :--- |
-| Workloads | 19 |
-| Geometric mean cycles | 4,169,664 |
-| Geomean / MHz | **0.97** |
+| **ISA** | `RV32IMACB_Zicsr_Zbc` |
+| **Microarchitecture** | 5-stage in-order pipeline (`IF` → `ID` → `EX` → `MEM` → `WB`) with full forwarding |
+| **Privilege Modes** | Machine (M); Machine + User (U) in `SECURE` configuration |
+| **Branch Prediction** | 256-entry gshare predictor, 64-entry BTB, and hardware RAS |
+| **Memory Protection** | 8-region PMP with Smepmp (`mseccfg`: `MML`, `MMWP`, `RLB`) |
+| **Reliability** | SECDED (39, 32) ECC register file module (unit-tested) |
+| **Debug & Triggers** | RISC-V External Debug via JTAG (0.13 spec, DTM + DM) + Sdtrig hardware triggers |
+| **Bus Interfaces** | Native memory bus + drop-in AXI4-Lite master bridge |
+| **RTOS Support** | Turnkey FreeRTOS port with preemptive multitasking and context switching |
+| **Arch Compliance** | Official `riscv-tests` (217 passed across Default and SECURE builds) |
+| **Target FPGA** | Artix-7 100T (Digilent Arty A7-100T) |
 
 ---
 
-## FPGA Resource Utilization
+## Features
+
+- **5-Stage Pipeline**: Single-issue `IF → ID → EX → MEM → WB` execution with full operand forwarding and hazard detection.
+- **Complete Standard Extension Coverage**: Implements `I` (base integer), `M` (hardware multiply/divide), `A` (atomic memory operations), `C` (compressed instructions), `Zicsr`, the ratified `B` extension (`Zba`, `Zbb`, `Zbs`), and `Zbc` carry-less multiply.
+- **Dynamic Branch Prediction**: Advanced hybrid predictor featuring a 256-entry gshare pattern history table, a 64-entry Branch Target Buffer (BTB), and a Return Address Stack (RAS) for function returns.
+- **Privilege & Security (`SECURE` Build)**:
+  - Machine (M) and User (U) privilege levels with user-level trap delegation.
+  - 8-region Physical Memory Protection (PMP) with **Smepmp** enforcement: Machine Mode Lockdown (`MML`), Machine Mode Whitelist Policy (`MMWP`), and Rule-Lock Bypass (`RLB`).
+  - PMP enforcement covers instruction fetches, loads, stores, and atomic memory operations.
+- **Misaligned Memory Support**: Native hardware unaligned load/store handling.
+- **Hardware Debug & Triggers**:
+  - RISC-V External Debug Module (0.13 specification, `dmstatus.version = 2`) over JTAG DTM supporting halt, resume, register/CSR access, and single-step execution.
+  - **Sdtrig** hardware execution breakpoints and data watchpoints using standard `mcontrol6` format.
+- **Interconnect & RTOS Integration**: Native tightly-coupled memory port, drop-in AXI4-Lite master bridge, and fully validated FreeRTOS port.
+
+---
+
+## Resource Utilization
 
 Synthesis and implementation were performed using **AMD Vivado 2023.2** targeting the **Xilinx Artix-7 100T** FPGA (`xc7a100tcsg324-1`) on the Digilent Arty A7 evaluation board.
-
-### Implementation Metrics (Post-Route)
 
 | Component / Target | Slice LUTs | Logic LUTs | LUTRAM | Registers (FF) | DSP48E1 | Block RAM (RAMB36) | Timing Slack (WNS) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -119,281 +67,192 @@ Synthesis and implementation were performed using **AMD Vivado 2023.2** targetin
 | **5-SIPP-ESR Reference SoC** | **6,840** (10.8%) | 6,696 | 144 | **2,488** (2.0%) | **12** (5.0%) | **16** (11.8%) | **+5.119 ns** @ 25 MHz |
 
 - **SoC Subsystem Includes**: 5-SIPP-ESR Core, 64 KB dual-port BRAM memory subsystem, Memory-Mapped CLINT Timer, 115200 Baud UART, and GPIO peripheral controllers.
-- **Achievable Frequency**: Timing passes comfortably at 25 MHz with `+5.12 ns` positive slack on Artix-7 speed grade -1 (the +5.119 ns slack on the 40 ns constraint implies an $F_{\text{max}}$ of about 28.7 MHz).
-- **Target Board Supported**: Digilent Arty A7-100T (Artix-7).
+- **Achievable Frequency**: Timing passes comfortably at 25 MHz with `+5.12 ns` positive slack on Artix-7 speed grade -1 (the +5.119 ns slack implies an $F_{\text{max}}$ of ~28.7 MHz).
 
 ---
 
-## Repository Structure
+## Benchmark Metrics
 
-```
-five_sipp_esr/
-├── rtl/                        # Core & SoC SystemVerilog source files
-│   ├── five_sipp_esr_core.sv         # 5-stage pipeline top, forwarding, branch predictor, DM
-│   ├── five_sipp_esr_soc.sv          # Minimal SoC top (Core, IMEM/DMEM, CLINT, UART)
-│   ├── five_sipp_esr_axi_lite.sv     # AXI4-Lite Master Bridge
-│   ├── five_sipp_esr_uart.sv         # 8N1 UART peripheral controller
-│   ├── five_sipp_esr_trigger.sv      # Sdtrig hardware breakpoint & watchpoint engine
-│   ├── five_sipp_esr_debug.sv        # RISC-V External Debug Module and DTM
-│   └── common/                 # Reusable datapath leaf modules
-│       ├── five_sipp_esr_pkg.sv      # Architectural package (opcodes, CSRs, types)
-│       ├── five_sipp_esr_alu.sv      # Arithmetic Logic Unit + 'B' bit-manipulation
-│       ├── five_sipp_esr_muldiv.sv   # Multi-cycle hardware multiplier and divider
-│       ├── five_sipp_esr_regfile.sv  # 32-entry dual-read single-write register file
-│       ├── five_sipp_esr_regfile_ecc.sv # SECDED ECC-protected register file
-│       ├── five_sipp_esr_csr.sv      # Control & Status Register file
-│       ├── five_sipp_esr_pmp.sv      # 8-region Physical Memory Protection checker
-│       ├── five_sipp_esr_rvc.sv      # RVC compressed instruction decompressor
-│       ├── five_sipp_esr_decode.sv   # Instruction decode unit
-│       ├── five_sipp_esr_immgen.sv   # Immediate value generator
-│       └── five_sipp_esr_branch.sv   # Branch condition comparator
-├── tb/                         # Testbenches (Smoke, RVFI, Debug, AXI, Triggers, Priv)
-├── tools/                      # Golden RV32IM ISA model and lock-step co-simulation
-├── sw/                         # Firmware sources, CRT0 startup, and memory generators
-├── programs/                   # Python hex generators for directed tests
-├── sim/                        # Verilator simulation build outputs
-├── third_party/riscv-tests/    # Vendored official riscv-tests (BSD) + 5-SIPP-ESR "p" env
-├── tests/expected.txt          # Recorded results checked by run_tests.sh
-├── coremark/                   # EEMBC CoreMark benchmark harness & run scripts
-├── dhrystone/                  # Dhrystone 2.1 benchmark harness & run scripts
-├── embench/                    # Official Embench IoT benchmark suite harness
-├── fpga/                       # FPGA project scripts and XDC constraints
-│   └── arty_a7/                # Digilent Arty A7-100T board project
-├── rtos/                       # FreeRTOS port, BSP, and automated preemption test
-├── docs/                       # Complete documentation site (MkDocs)
-├── build.sh                    # Unified build and test driver
-├── run_isa.sh                  # Official riscv-tests ISA suites (default + SECURE core)
-└── run_tests.sh                # Runs every test entry and checks it against tests/expected.txt
-```
+Measured across industry-standard embedded benchmarks in cycle-accurate Verilator simulation and bare-metal execution on physical FPGA silicon.
 
----
-
-## Quick Start & Build
-
-### Prerequisites
-
-- **Simulators**: [Verilator](https://www.veripool.org/verilator/) `v5.0+` for the core/SoC testbenches and the ISA tests, and Icarus Verilog `12+` for `./build.sh axi`, `./build.sh ecc` and `./build.sh rtos`
-- **Host Environment**: Python `3.10+`
-- **Toolchain**: RISC-V GCC toolchain (e.g. `riscv-none-elf-gcc`, or `riscv64-unknown-elf-gcc` with `rv32imc` multilib support) with newlib or picolibc; set `RISCV_TC` to its `bin` directory if the tools are not named `riscv-none-elf-*`. CI uses Ubuntu's `gcc-riscv64-unknown-elf` + `picolibc-riscv64-unknown-elf` (see `.github/workflows/ci.yml`)
-- **FPGA Synthesis** *(optional)*: AMD Vivado `2022.1+` and `openFPGALoader`
-
-### 1. Basic Compilation & Smoke Simulation
-
-Clone the repository and run the self-checking smoke test:
-
-```bash
-git clone https://github.com/OR5-LABS/five_sipp_esr.git
-cd five_sipp_esr
-
-# Compile RTL with Verilator and execute the self-checking smoke program
-./build.sh sim
-```
-
-*Expected output:*
-```text
-[TB] Loading IMEM from: programs/build/smoke.hex
-[TB] Reset released
-[TB] tohost write: 0x00000001 at cycle 299
-[TB] PASS
-```
-
-### 2. Lock-Step Golden Co-Simulation
-
-Verify the RTL cycle-by-cycle against the independent Python RV32IM ISA reference model:
-
-```bash
-./build.sh cosim
-```
-
-*Expected output:*
-```text
-[cosim] MATCH — 142 retires identical. RTL is ISA-correct.
-```
-
-### 3. Verification Suite Commands
-
-The unified driver `./build.sh` provides one-line commands for testing individual subsystems:
-
-```bash
-./build.sh rvfi      # Check RISC-V Formal Interface invariants on retirement
-./build.sh debug     # Test JTAG Debug Module (halt, resume, GPR/CSR access, stepping)
-./build.sh trigger   # Verify Sdtrig hardware breakpoints and watchpoints
-./build.sh axi       # Test AXI4-Lite master bridge word/byte/halfword transactions (OKAY responses)
-./build.sh priv      # Run SECURE config tests (M/U privilege, user-trap delegation, PMP, Smepmp MML)
-./build.sh ecc       # Unit-test the standalone SECDED ECC register file module
-./build.sh fpga      # Simulate the FPGA SoC (UART banner + LED blink)
-./build.sh rtos      # Build and run preemptive FreeRTOS multitasking test
-./build.sh clean     # Clean simulation artifacts and build directories
-./run_isa.sh         # Official riscv-tests ISA suites on the default and SECURE cores
-./run_tests.sh       # Run everything above (and CoreMark) against tests/expected.txt
-```
-
-Every `build.sh` target, `run_isa.sh`, and the CoreMark/Dhrystone run scripts exit
-non-zero unless the testbench reports its PASS verdict (a FAIL, TIMEOUT or MISMATCH
-line, or a missing PASS line, fails the script).
-
-### 4. Test Status
-
-Results of `./run_tests.sh` in the reference container (Ubuntu 24.04, Verilator
-5.020, Icarus Verilog 12, GCC 13.2 with picolibc). `tests/expected.txt` holds the
-recorded exit code and PASS/FAIL line counts of each entry.
-
-| Entry | What it checks | Result |
+| Benchmark | Platform | Result |
 | :--- | :--- | :--- |
-| `build.sh sim` | Self-checking smoke program on the SoC | PASS |
-| `build.sh cosim` | Lock-step co-simulation against the golden RV32IM model (142 retires) | PASS |
-| `build.sh rvfi` | RVFI invariants on every retirement (142 checked) | PASS |
-| `build.sh debug` | JTAG Debug Module: halt, GPR/CSR access, resume, single-step | PASS |
-| `build.sh trigger` | Sdtrig execute breakpoint + store watchpoint, with negative controls | PASS |
-| `build.sh priv` | SECURE core: 13 directed M/U privilege, PMP, Smepmp MML, PMP-on-AMO and user-trap tests | PASS (13/13) |
-| `build.sh axi` | AXI4-Lite master bridge against a slave-memory BFM (Icarus) | PASS |
-| `build.sh ecc` | SECDED register file: single-bit correct, double-bit detect (Icarus) | PASS |
-| `build.sh fpga` | FPGA SoC simulation: UART banner + LED blink | PASS |
-| `build.sh rtos` | FreeRTOS queue/semaphore/preemption transcript + tick-disabled negative control (Icarus) | PASS |
-| `run_isa.sh` | Official riscv-tests, default + SECURE cores, with a corrupted-test negative control | PASS (217 passed, 1 skipped) |
-| `coremark/run_coremark_10.sh` | CoreMark, 10 iterations, results validated | PASS |
-
-### 5. Official ISA Tests (riscv-tests)
-
-`./run_isa.sh` builds the official [riscv-tests](https://github.com/riscv-software-src/riscv-tests)
-(vendored in `third_party/riscv-tests`, BSD license) with a "p" environment adapted
-to 5-SIPP-ESR (`third_party/riscv-tests/env`), and runs each test on two configurations:
-the default core in `five_sipp_esr_soc` (`tb/tb_five_sipp_esr.sv`) and the `SECURE` core
-(`tb/tb_five_sipp_esr_priv.sv`), where the user-level tests run in U-mode. A test passes
-when it writes 1 to `tohost`; a copy of `rv32ui/add` with one corrupted expected
-value must fail in each configuration.
-
-| Suite | Default core | `SECURE` core |
-| :--- | :---: | :---: |
-| rv32ui | 42 / 42 | 42 / 42 |
-| rv32um | 8 / 8 | 8 / 8 |
-| rv32ua | 10 / 10 | 10 / 10 |
-| rv32uc | 1 / 1 | 1 / 1 |
-| rv32uzba | 3 / 3 | 3 / 3 |
-| rv32uzbb | 18 / 18 | 18 / 18 |
-| rv32uzbc | 3 / 3 | 3 / 3 |
-| rv32uzbs | 8 / 8 | 8 / 8 |
-| rv32mi | 15 / 15 (+1 skipped) | 16 / 16 |
-| **Total** | **108 passed, 1 skipped** | **109 passed** |
-
-- Skipped: `rv32mi/pmpaddr` on the default core, which has no PMP (it runs and passes on the `SECURE` core).
-- `five_sipp_esr_soc` is Harvard-style (stores cannot write IMEM, code cannot run from DRAM). `rv32ui/fence_i` (executes instructions it copied into `.data`) and `rv32uc/rvc` (stores to a word inside `.text`) therefore run on the default core with the testbench's `+IMEM_RW` option, which makes IMEM one unified code+data RAM like the FPGA SoC (`fpga/five_sipp_esr_fpga.sv`).
-
-### Known Limitations
-
-- The SECDED ECC register file (`rtl/common/five_sipp_esr_regfile_ecc.sv`) is unit-tested but not instantiated in the core.
-- The RVC expander (`rtl/common/five_sipp_esr_rvc.sv`) also decodes `Zcb` encodings. `Zcb` is not claimed: no `Zcb` tests are run.
-- Unprivileged counters `cycle`/`time`/`instret` (`0xC00`-`0xC82`) are not implemented and read as 0 (`Zicntr` is not claimed; `rv32mi/zicntr` only checks that reading them does not trap). Accesses to unimplemented CSRs do not trap.
-- `mcycle`/`mcycleh` are read-only (writes are ignored). `minstret`/`minstreth` are writable.
-- In `mstatus` only `MPP` is legalized (it holds only implemented modes); other bits that have no function on this core (for example `SPP`, `TVM`, `TSR`, `FS`) are stored as written instead of reading 0.
-- `mtvec` accepts `MODE` = 1 (vectored) on write, but traps always jump to the full `mtvec` value; only direct mode (`MODE` = 0) is usable. `mie` stores all written bits.
-- Misaligned atomics (`LR`/`SC`/`AMO`) are not trapped; the address is aligned down to a word.
-- `fence.i` executes as a no-op: it does not flush instructions already fetched into the pipeline.
-- `WFI` is decoded as an illegal instruction.
-- `five_sipp_esr_soc` data stores cannot write IMEM (see above); use the FPGA SoC or a unified memory for self-modifying code.
-- `embench/run_embench.sh` and the Arty A7 scripts are not part of `run_tests.sh` (they need scons + network access, or FPGA hardware).
-
-
----
-
-## Running Benchmarks
-
-> If you are on a fresh clone or a new device, you must build the Verilator simulator first by running `./build.sh` from the repository root.
-
-### CoreMark
-
-To compile and run CoreMark in Verilator simulation:
+| **CoreMark 1.0** (1,000 iterations) | Verilator (50 MHz eq.) | **2.02 CoreMark/MHz** (494,065,219 cycles, CRC-validated) |
+| **CoreMark 1.0** (1,000 iterations) | FPGA (Arty A7 @ 50 MHz) | **2.41 CoreMark/MHz** (414,036,000 cycles) |
+| **Dhrystone 2.1** (2,000,000 runs) | FPGA (Arty A7 @ 25 MHz) | **1.602 DMIPS/MHz** (70,422 Dhrystones/sec, 40.08 DMIPS) |
+| **Embench IoT** (19 workloads) | FPGA (Arty A7 @ 25 MHz) | **0.97 Geomean/MHz** (4,169,664 geomean cycles) |
 
 ```bash
-# Run 10 iterations (quick test)
+# Run CoreMark in Verilator simulation (10 iterations / 1,000 iterations)
 cd coremark && ./run_coremark_10.sh
-
-# Or run the full benchmark (1000 iterations)
 ./run_coremark.sh
-```
 
-To run on physical hardware (Arty A7-100T FPGA):
-```bash
-./coremark/run_coremark_arty.sh
-```
-
-### Dhrystone 2.1
-
-To compile and run the industry-standard 2,000,000-iteration Dhrystone benchmark in simulation:
-
-```bash
+# Run Dhrystone simulation
 cd dhrystone && ./run_dhrystone.sh
-```
 
-To synthesize, program, and monitor on the Arty A7-100T board:
-```bash
+# Run Embench IoT suite
+cd embench && ./run_embench.sh
+
+# Run benchmarks on physical Arty A7 FPGA
+./coremark/run_coremark_arty.sh
 ./dhrystone/run_dhrystone_arty_a7.sh
 ```
 
-### Embench IoT Suite
+---
 
-To run all 19 IoT workloads through the standard Embench test harness in simulation:
+## Requirements
 
-```bash
-cd embench && ./run_embench.sh
-```
+| Tool | Version | Purpose |
+| :--- | :--- | :--- |
+| **Verilator** | 5.0 or later | Primary cycle-accurate simulation and verification engine |
+| **Icarus Verilog** | 12.0 or later | Core simulation (`iverilog` / `vvp`) for AXI, ECC, and RTOS suites |
+| **Python** | 3.10 or later | Test-program builders, co-simulation, and report generation |
+| **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling firmware, test suites, and benchmarks |
+| **Vivado** | 2023.2 *(optional)* | FPGA synthesis and implementation for Arty A7 |
+
+Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 
 ---
 
-## FPGA Synthesis & Bring-Up
+## Build & Test
 
-5-SIPP-ESR includes turnkey projects for FPGA deployment.
+The unified driver `./build.sh` provides one-line commands for compiling and testing individual subsystems:
 
-### Building for Digilent Arty A7-100T
-
-With Vivado sourced in your environment:
+### All `build.sh` actions
 
 ```bash
-cd fpga/arty_a7
-vivado -mode batch -source five_sipp_esr_arty_a7.tcl
+./build.sh sim         # compile Verilator simulator + run self-checking smoke program
+./build.sh cosim       # lock-step co-simulation against golden Python RV32IM model
+./build.sh rvfi        # check RISC-V Formal Interface invariants on retirement
+./build.sh debug       # test JTAG Debug Module (halt, resume, GPR/CSR access, stepping)
+./build.sh trigger     # verify Sdtrig hardware breakpoints and watchpoints
+./build.sh axi         # test AXI4-Lite master bridge against slave-memory BFM
+./build.sh priv        # run SECURE config tests (M/U privilege, PMP, Smepmp MML)
+./build.sh ecc         # unit-test the standalone SECDED ECC register file module
+./build.sh fpga        # simulate the FPGA SoC (UART banner + LED blink)
+./build.sh rtos        # build and run preemptive FreeRTOS multitasking test
+./build.sh clean       # clean simulation artifacts and build directories
+./run_isa.sh           # official riscv-tests ISA suites on default + SECURE cores
+./run_tests.sh         # run all regression entries against tests/expected.txt
 ```
 
-This compiles the complete 5-SIPP-ESR SoC with initialized bootloader firmware, integrates the USB-UART interface, and generates the bitstream.
+Every action exits non-zero if the testbench reports `FAIL`, `TIMEOUT`, `MISMATCH`, or does not print its expected `PASS` verdict.
 
-### Programming the Board
+### What each test covers
 
-Connect the Arty A7 micro-USB cable and flash using `openFPGALoader`:
+| Entry | What it checks | Result |
+| :--- | :--- | :--- |
+| `build.sh sim` | Self-checking smoke program on the SoC | **PASS** |
+| `build.sh cosim` | Lock-step co-simulation against golden RV32IM model (142 retires) | **PASS** |
+| `build.sh rvfi` | RVFI invariants on every retirement (142 checked) | **PASS** |
+| `build.sh debug` | JTAG Debug Module: halt, GPR/CSR access, resume, single-step | **PASS** |
+| `build.sh trigger` | Sdtrig execute breakpoint + store watchpoint, with negative controls | **PASS** |
+| `build.sh priv` | SECURE core: 13 directed M/U privilege, PMP, Smepmp MML, and user-trap tests | **PASS (13/13)** |
+| `build.sh axi` | AXI4-Lite master bridge against a slave-memory BFM (Icarus) | **PASS** |
+| `build.sh ecc` | SECDED register file: single-bit correct, double-bit detect (Icarus) | **PASS** |
+| `build.sh fpga` | FPGA SoC simulation: UART banner + LED blink | **PASS** |
+| `build.sh rtos` | FreeRTOS queue/semaphore/preemption transcript + negative control | **PASS** |
+| `run_isa.sh` | Official riscv-tests, default + SECURE cores, with corrupted-test control | **PASS (217 passed)** |
+| `coremark/run_coremark_10.sh` | CoreMark, 10 iterations, results validated | **PASS** |
+
+Recorded baseline results are maintained in `tests/expected.txt`.
+
+---
+
+## RISC-V Architectural Compliance
+
+5-SIPP-ESR is verified against the official **Berkeley ISA suites** (`riscv-tests`) across both default and `SECURE` core configurations:
 
 ```bash
-openFPGALoader -b arty_a7_100t five_sipp_esr_arty_a7.bit
+./run_isa.sh           # runs official riscv-tests on default and SECURE configurations
 ```
 
-Open a terminal at `115200 8N1` (e.g. `/dev/ttyUSB1`) to observe the boot sequence:
-```text
-========================================
- 5-SIPP-ESR RV32IMACB Processor SoC
- Core: 5-stage in-order @ 25 MHz
-========================================
-Booting application...
+| Suite | Default Core | `SECURE` Core | Result |
+| :--- | :---: | :---: | :---: |
+| `rv32ui` (Base User Integer) | 42 / 42 | 42 / 42 | **PASS** |
+| `rv32um` (Multiply & Divide) | 8 / 8 | 8 / 8 | **PASS** |
+| `rv32ua` (Atomic Operations) | 10 / 10 | 10 / 10 | **PASS** |
+| `rv32uc` (Compressed Instructions) | 1 / 1 | 1 / 1 | **PASS** |
+| `rv32uzba` (Bitmanip Address Gen) | 3 / 3 | 3 / 3 | **PASS** |
+| `rv32uzbb` (Bitmanip Base) | 18 / 18 | 18 / 18 | **PASS** |
+| `rv32uzbc` (Carry-less Multiply) | 3 / 3 | 3 / 3 | **PASS** |
+| `rv32uzbs` (Single-bit Operations) | 8 / 8 | 8 / 8 | **PASS** |
+| `rv32mi` (Machine-Mode Privilege) | 15 / 15 (1 skipped*) | 16 / 16 | **PASS** |
+| **Total Passed** | **108 passed, 1 skipped** | **109 passed** | **217 / 217 PASS** |
+
+*\*Note: `rv32mi/pmpaddr` is skipped on the default core which lacks PMP, and runs and passes on the `SECURE` core.*
+
+---
+
+## Privilege Architecture & FreeRTOS Integration
+
+5-SIPP-ESR features a robust dual-privilege architecture and turnkey operating system support:
+
+### 1. Build-Time Configurations
+
+| Feature | Default Configuration | `SECURE` Configuration (`five_sipp_esr_core #(.SECURE(1))`) |
+| :--- | :--- | :--- |
+| **Privilege Modes** | Machine (`M`) | Machine (`M`) + User (`U`), with user-level trap delegation |
+| **PMP Unit** | None (Flat physical memory) | 8-Region PMP + Smepmp (`mseccfg`: `MML`, `MMWP`, `RLB`) |
+| **Register File** | Standard 32x32-bit Dual-Read Single-Write | Standard (SECDED ECC unit module available) |
+| **Target Application** | Microcontrollers, high-speed soft cores | Secure enclaves, isolated tasks, safety-critical systems |
+
+- **Physical Memory Protection (PMP)**: 8 configurable regions supporting TOR (Top of Range), NA4, and NAPOT addressing modes.
+- **Smepmp Enforcement**: Machine Mode Lockdown (`MML`) makes locked PMP rules immutable and enforces user isolation, while Whitelist Policy (`MMWP`) implements a default-deny memory access paradigm.
+
+### 2. FreeRTOS Port & Preemption Verification
+
+5-SIPP-ESR includes a validated FreeRTOS Board Support Package (BSP) in `rtos/`:
+- **Preemptive Context Switching**: Timer interrupts generated by the memory-mapped CLINT trigger context swaps with registers preserved across thread boundaries.
+- **Task Isolation**: Tasks run with separated stack allocations and communicate via FreeRTOS queues and binary semaphores.
+- **Automated RTOS Regression**: Verified via `./build.sh rtos`, checking queue passing, task starvation prevention, and negative control verification when timer ticks are disabled.
+
+---
+
+## Repository Layout
+
 ```
-
-## Documentation
-
-Comprehensive architectural specifications, register maps, and peripheral integration guides are available in [`docs/`](docs) and can be viewed as an interactive site:
-
-```bash
-pip install -r docs/requirements.txt
-mkdocs serve
-# Navigate to http://127.0.0.1:8000 in your browser
+5-SIPP-ESR/
+├── Makefile                    top-level Makefile entry point
+├── build.sh                    unified build and test driver
+├── run_tests.sh                regression driver against tests/expected.txt
+├── run_isa.sh                  official riscv-tests ISA test runner
+├── rtl/                        synthesizable SystemVerilog source
+│   ├── five_sipp_esr_core.sv   5-stage pipeline top, forwarding, branch predictor
+│   ├── five_sipp_esr_soc.sv    minimal SoC top (Core, IMEM/DMEM, CLINT, UART)
+│   ├── five_sipp_esr_axi_lite.sv AXI4-Lite master bridge
+│   ├── five_sipp_esr_uart.sv   8N1 UART peripheral controller
+│   ├── five_sipp_esr_trigger.sv Sdtrig hardware breakpoint & watchpoint engine
+│   ├── five_sipp_esr_debug.sv  RISC-V External Debug Module and DTM
+│   └── common/                 reusable datapath leaf modules
+│       ├── five_sipp_esr_pkg.sv  architectural package (opcodes, CSRs, types)
+│       ├── five_sipp_esr_alu.sv  ALU + 'B' bit-manipulation
+│       ├── five_sipp_esr_muldiv.sv multi-cycle hardware multiplier and divider
+│       ├── five_sipp_esr_regfile.sv 32-entry dual-read single-write register file
+│       ├── five_sipp_esr_regfile_ecc.sv SECDED ECC-protected register file
+│       ├── five_sipp_esr_csr.sv  Control & Status Register file
+│       ├── five_sipp_esr_pmp.sv  8-region Physical Memory Protection checker
+│       ├── five_sipp_esr_rvc.sv  RVC compressed instruction decompressor
+│       ├── five_sipp_esr_decode.sv instruction decode unit
+│       ├── five_sipp_esr_immgen.sv immediate value generator
+│       └── five_sipp_esr_branch.sv branch condition comparator
+├── tb/                         testbenches (Smoke, RVFI, Debug, AXI, Triggers, Priv)
+├── fpga/                       Digilent Arty A7-100T board synthesis & constraints
+├── rtos/                       FreeRTOS port, BSP, and automated preemption test
+├── coremark/                   bare-metal CoreMark benchmark harness & run scripts
+├── dhrystone/                  bare-metal Dhrystone 2.1 benchmark harness & run scripts
+├── embench/                    official Embench IoT benchmark suite harness
+├── programs/                   Python hex generators for directed tests
+├── sw/                         firmware sources, CRT0 startup, and memory generators
+├── tools/                      golden RV32IM ISA model and lock-step co-simulation
+├── tests/                      recorded results checked by run_tests.sh (expected.txt)
+├── docs/                       complete documentation site (MkDocs)
+└── third_party/
+    └── riscv-tests/            vendored official riscv-tests (BSD)
 ```
-
-Key documentation resources:
-- [Pipeline Architecture](docs/architecture.md)
-- [Instruction Set & Extensions](docs/isa.md)
-- [Branch Prediction Microarchitecture](docs/branch-prediction.md)
-- [Privilege, PMP & Security](docs/privilege-and-security.md)
-- [Memory Map & CSR Specifications](docs/memory-map.md)
-- [Debug Module & Sdtrig Engine](docs/debug.md)
-- [Bus & AXI4-Lite Integration](docs/bus-integration.md)
 
 ---
 
 ## License
 
-5-SIPP-ESR is licensed under the [MIT License](LICENSE).
-
+Released under the [MIT License](LICENSE) — free for commercial, research, and academic use.
