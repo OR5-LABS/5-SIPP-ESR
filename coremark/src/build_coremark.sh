@@ -44,7 +44,7 @@ if ! "$GCC" -print-file-name=libgloss.a | grep -q / && "$GCC" -print-file-name=p
   SPECS="--specs=picolibc.specs"
 fi
 
-FLAGS="-O2 -march=rv32imc -mabi=ilp32 -nostartfiles -fno-pic -Wl,--no-relax"
+FLAGS="-O2 -march=rv32imc -mabi=ilp32 -nostartfiles -nostdlib -fno-builtin-memset -fno-builtin-memcpy -fno-pic -Wl,--no-relax"
 INCLUDES="-I. -Ibarebones"
 
 echo "Compiling CoreMark for 5-SIPP-ESR..."
@@ -53,7 +53,7 @@ ITERATIONS="${1:-1}"
 
 LDSCRIPT="${LDSCRIPT:-link.ld}"
 
-"$GCC" $SPECS $FLAGS $INCLUDES -T "$LDSCRIPT" \
+"$GCC" $FLAGS $INCLUDES -T "$LDSCRIPT" \
     -DITERATIONS=$ITERATIONS -DFLAGS_STR="\"$FLAGS\"" \
     start.S \
     core_portme.c \
@@ -63,6 +63,7 @@ LDSCRIPT="${LDSCRIPT:-link.ld}"
     core_state.c \
     core_util.c \
     barebones/ee_printf.c \
+    -lgcc \
     -o coremark.elf
 
 echo "Generating hex file..."
