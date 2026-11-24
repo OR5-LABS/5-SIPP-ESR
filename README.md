@@ -59,18 +59,11 @@
 
 ## Resource Utilization
 
-Synthesis and implementation were performed using **AMD Vivado 2023.2** targeting the **Xilinx Artix-7 100T** FPGA (`xc7a100tcsg324-1`) on the Digilent Arty A7 evaluation board.
+Synthesized and implemented with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`).
 
-| Component / Target | Slice LUTs | Logic LUTs | LUTRAM | Registers (FF) | DSP48E1 | Block RAM (RAMB36) | Timing Slack (WNS) |
+| Component / Target | Slice LUTs | Logic LUTs | Memory LUTs | Registers (FF) | DSP48E1 | Block RAM | LUT Utilization |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **5-SIPP-ESR Core (OOC)** | **6,743** (10.6%) | 6,599 | 144 | **2,442** (1.9%) | **12** (5.0%) | 0 (0.0%) | Evaluated @ 50 MHz |
-| **5-SIPP-ESR Reference SoC** | **6,840** (10.8%) | 6,696 | 144 | **2,488** (2.0%) | **12** (5.0%) | **16** (11.8%) | **+5.119 ns** @ 25 MHz |
-
-- **SoC Subsystem Includes**: 5-SIPP-ESR Core, 64 KB dual-port BRAM memory subsystem, Memory-Mapped CLINT Timer, 115200 Baud UART, and GPIO peripheral controllers.
-- **Achievable Frequency**: Timing passes comfortably at 25 MHz with `+5.12 ns` positive slack on Artix-7 speed grade -1 (the +5.119 ns slack implies an $F_{\text{max}}$ of ~28.7 MHz).
-
----
-
+| **5-SIPP-ESR Core (OOC)** | **6,842** | 6,692 | 150 | **2,429** | **12** | **0** | **10.8%** |
 ## Benchmark Metrics
 
 Measured across industry-standard embedded benchmarks in cycle-accurate Verilator simulation and bare-metal execution on physical FPGA silicon.
