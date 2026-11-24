@@ -66,30 +66,27 @@ Synthesized and implemented with **AMD Vivado** targeting the **Digilent Arty A7
 | **5-SIPP-ESR Core (OOC)** | **6,842** | 6,692 | 150 | **2,429** | **12** | **0** | **10.8%** |
 ## Benchmark Metrics
 
-Measured across industry-standard embedded benchmarks in cycle-accurate Verilator simulation and bare-metal execution on physical FPGA silicon.
+Measured across industry-standard embedded benchmarks in cycle-accurate Verilator simulation and bare-metal execution on physical FPGA silicon targeting the **Digilent Arty A7-100T** (`xc7a100tcsg324-1`).
 
-| Benchmark | Platform | Result |
+| Benchmark | Simulation (Verilator) | FPGA (Arty A7-100T) |
 | :--- | :--- | :--- |
-| **CoreMark 1.0** (1,000 iterations) | Verilator (50 MHz eq.) | **2.02 CoreMark/MHz** (494,065,219 cycles, CRC-validated) |
-| **CoreMark 1.0** (1,000 iterations) | FPGA (Arty A7 @ 50 MHz) | **2.41 CoreMark/MHz** (414,036,000 cycles) |
-| **Dhrystone 2.1** (2,000,000 runs) | FPGA (Arty A7 @ 25 MHz) | **1.602 DMIPS/MHz** (70,422 Dhrystones/sec, 40.08 DMIPS) |
-| **Embench IoT** (19 workloads) | FPGA (Arty A7 @ 25 MHz) | **0.97 Geomean/MHz** (4,169,664 geomean cycles) |
+| **CoreMark 1.0** (1,000 iterations) | **2.02 CoreMark/MHz** (494,065 cycles/iter, CRC Validated) | **2.41 CoreMark/MHz** (120.5 CoreMark @ 50 MHz, 414,036 cycles/iter) |
+| **Dhrystone 2.1** (2,000,000 runs) | **1.195 DMIPS/MHz** (415 cycles/run) | **1.602 DMIPS/MHz** (40.08 DMIPS @ 25 MHz, 70,422 Dhrystones/sec) |
 
 ```bash
-# Run CoreMark in Verilator simulation (10 iterations / 1,000 iterations)
+# Run CoreMark simulation
 cd coremark && ./run_coremark_10.sh
 ./run_coremark.sh
 
 # Run Dhrystone simulation
 cd dhrystone && ./run_dhrystone.sh
 
-# Run Embench IoT suite
-cd embench && ./run_embench.sh
-
-# Run benchmarks on physical Arty A7 FPGA
-./coremark/run_coremark_arty.sh
-./dhrystone/run_dhrystone_arty_a7.sh
+# Build & run benchmarks on physical Arty A7-100T FPGA
+cd coremark && ./run_coremark_arty.sh
+cd dhrystone && ./run_dhrystone_arty.sh
 ```
+
+Detailed results, compiler flags, and methodology: **[docs/index.md](docs/index.md)**
 
 ---
 
