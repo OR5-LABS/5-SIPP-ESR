@@ -1,0 +1,133 @@
+{
+  "core": "5-SIPP-ESR",
+  "description": "5-stage in-order RV32IMACB processor core with M/U privilege & FreeRTOS BSP",
+  "verification_status": "PASS",
+  "regression": {
+    "all_passed": true,
+    "targets": [
+      {
+        "target": "build.sh:sim",
+        "exit_code": 0,
+        "pass_lines": 1,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "build.sh:cosim",
+        "exit_code": 0,
+        "pass_lines": 1,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "build.sh:rvfi",
+        "exit_code": 0,
+        "pass_lines": 2,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "build.sh:debug",
+        "exit_code": 0,
+        "pass_lines": 2,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "build.sh:trigger",
+        "exit_code": 0,
+        "pass_lines": 2,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "build.sh:priv",
+        "exit_code": 0,
+        "pass_lines": 1,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "build.sh:axi",
+        "exit_code": 0,
+        "pass_lines": 2,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "build.sh:ecc",
+        "exit_code": 0,
+        "pass_lines": 2,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "build.sh:fpga",
+        "exit_code": 0,
+        "pass_lines": 2,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "build.sh:rtos",
+        "exit_code": 0,
+        "pass_lines": 2,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "run_isa.sh",
+        "exit_code": 0,
+        "pass_lines": 218,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      },
+      {
+        "target": "coremark/run_coremark_10.sh",
+        "exit_code": 0,
+        "pass_lines": 2,
+        "fail_lines": 0,
+        "verdict": "PASS"
+      }
+    ]
+  },
+  "coremark": {
+    "iterations": 10,
+    "total_cycles": 4143157,
+    "tohost_cycle": 7001424,
+    "cycles_per_iteration": 414315,
+    "coremark_per_mhz": 2.41,
+    "retired_instructions": 3147299,
+    "cpi": 1.3164,
+    "ipc": 0.7596,
+    "crc_valid": true,
+    "seedcrc": "0xe9f5",
+    "final_crc": "0xfcaf",
+    "status": "PASS"
+  },
+  "dhrystone": {
+    "runs": 1000,
+    "total_cycles": 464072,
+    "tohost_cycle": 4815777,
+    "dhrystones_per_sec": 107741,
+    "dmips": 61.321,
+    "dmips_per_mhz": 1.225,
+    "retired_instructions": 330038,
+    "cpi": 1.40612,
+    "ipc": 0.71118,
+    "status": "PASS"
+  },
+  "isa": {
+    "total_tests": 218,
+    "executed": 217,
+    "passed": 217,
+    "failed": 0,
+    "skipped_count": 1,
+    "skipped_tests": [
+      {
+        "test": "default:rv32mi/pmpaddr",
+        "reason": "Default build has SECURE=0 (PMP disabled); passes in secure configuration"
+      }
+    ]
+  }
+}

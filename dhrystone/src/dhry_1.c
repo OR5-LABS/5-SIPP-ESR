@@ -35,6 +35,18 @@ static void Proc_3(Rec_Pointer *Ptr_Ref_Par);
 static void Proc_4(void);
 static void Proc_5(void);
 
+static inline uint32_t read_minstret(void) {
+    uint32_t c;
+    __asm__ volatile (
+        ".option push\n"
+        ".option arch, +zicsr\n"
+        "csrr %0, minstret\n"
+        ".option pop\n"
+        : "=r"(c)
+    );
+    return c;
+}
+
 int main(void)
 {
     Rec_Pointer Next_Ptr_Glob;
@@ -45,6 +57,7 @@ int main(void)
     int         Run_Index;
     int         Number_Of_Runs = NUMBER_OF_RUNS;
     uint32_t    Begin_Time, End_Time, Elapsed;
+    uint32_t    Begin_Insn, End_Insn, Insn_Count;
 
     /* Initialise global records */
     Next_Ptr_Glob = &Rec_glob_2;
@@ -65,6 +78,7 @@ int main(void)
     dhr_printf("Execution starts, %d runs through Dhrystone\n", Number_Of_Runs);
 
     Begin_Time = read_mtime();
+    Begin_Insn = read_minstret();
 
     for (Run_Index = 1; Run_Index <= Number_Of_Runs; ++Run_Index) {
         Proc_5();
@@ -93,7 +107,9 @@ int main(void)
     }
 
     End_Time = read_mtime();
+    End_Insn = read_minstret();
     Elapsed  = End_Time - Begin_Time;   /* mtime ticks (1 tick/cycle) */
+    Insn_Count = End_Insn - Begin_Insn;
 
     dhr_printf("Execution ends\n\n");
     dhr_printf("Final values of the variables used in the benchmark:\n\n");
@@ -134,6 +150,13 @@ int main(void)
     dhr_printf("Dhrystones per Second:                       %d\n", dhrystones_per_sec);
     dhr_printf("DMIPS:                                       %d.%03d\n", dmips, dmips_frac);
     dhr_printf("DMIPS/MHz:                                   %d.%03d\n", dmips_mhz, dmips_mhz_frac);
+    dhr_printf("Total cycles:                                %u\n", Elapsed);
+    dhr_printf("Retired instructions:                        %u\n", Insn_Count);
+    if (Insn_Count > 0) {
+        uint32_t cpi_int = Elapsed / Insn_Count;
+        uint32_t cpi_frac = ((Elapsed % Insn_Count) * 1000) / Insn_Count;
+        dhr_printf("CPI:                                         %u.%03u\n", cpi_int, cpi_frac);
+    }
 
     /* Signal simulation end via tohost */
     volatile uint32_t *tohost = (volatile uint32_t *)0x20000000;
