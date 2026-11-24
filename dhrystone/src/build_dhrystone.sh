@@ -49,19 +49,19 @@ if ! "$GCC" -print-file-name=libgloss.a | grep -q / && "$GCC" -print-file-name=p
   SPECS="--specs=picolibc.specs"
 fi
 
-FLAGS="-O2 -march=rv32imc -mabi=ilp32 -nostartfiles -fno-pic -Wl,--no-relax"
+FLAGS="-O2 -march=rv32imc -mabi=ilp32 -nostdlib -fno-pic -Wl,--no-relax"
 INCLUDES="-I."
 
 echo "Compiling Dhrystone for 5-SIPP-ESR (${RUNS} runs)..."
 
-"$GCC" $SPECS $FLAGS $INCLUDES -T "$LDSCRIPT" \
+"$GCC" $FLAGS $INCLUDES -T "$LDSCRIPT" \
     -DNUMBER_OF_RUNS="${RUNS}" \
     -DCLK_FREQ_HZ=50000000 \
     start.S \
     dhry_1.c \
     dhry_2.c \
     dhry_port.c \
-    -o dhrystone.elf
+    -lgcc -o dhrystone.elf
 
 echo "Generating hex..."
 "$OBJCOPY" -O binary dhrystone.elf dhrystone.bin
