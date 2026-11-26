@@ -1,1 +1,0 @@
-run_dhrystone_arty_a7.sh

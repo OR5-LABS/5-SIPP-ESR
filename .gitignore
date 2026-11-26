@@ -69,3 +69,13 @@ sw/fpga_hello.elf
 sw/vivado*
 *.rpt
 sw/firmware.mem
+
+# Keep benchmark and extra test suites local only
+coremark/
+dhrystone/
+embench/
+bench/
+arch-test/
+compliance/
+isa/
+run_arch_test.sh
