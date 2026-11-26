@@ -31,3 +31,41 @@ rtos/build/
 
 # run_isa.sh / run_tests.sh outputs
 /build/
+
+# Synced from MIST-ES/.gitignore
+programs/build/*.hex
+programs/build/*.bin
+programs/build/*.elf
+yosys*.log
+*.json
+.pytest_cache/
+.cache/
+docs/architecture.md
+docs/benchmarks.md
+docs/bus-integration.md
+docs/csrs.md
+docs/debug.md
+docs/fpga.md
+docs/isa.md
+docs/memory-map.md
+docs/privilege-and-security.md
+docs/traps-and-interrupts.md
+docs/verification.md
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+venv/
+fpga/arty_a7/build*
+fpga/arty_a7/vivado*
+vivado*.log
+vivado*.jou
+*.backup.log
+*.backup.jou
+sw/hil_build/
+sw/fpga_hello.bin
+sw/fpga_hello.elf
+sw/vivado*
+*.rpt
+sw/firmware.mem
