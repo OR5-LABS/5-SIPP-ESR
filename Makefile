@@ -1,6 +1,6 @@
 # Makefile -- top-level entry point for 5-SIPP-ESR workflows
 
-.PHONY: all sim cosim rvfi debug trigger priv axi ecc rtos fpga isa test bench coremark dhrystone clean help
+.PHONY: all sim cosim rvfi debug trigger priv axi ecc rtos arch fpga isa test bench coremark dhrystone clean help
 
 all: sim
 
@@ -42,6 +42,9 @@ rtos:
 fpga:
 	./build.sh fpga
 
+arch:
+	./build.sh arch
+
 isa:
 	./run_isa.sh
 
@@ -50,7 +53,7 @@ test:
 
 clean:
 	./build.sh clean
-	rm -rf sim/ build/
+	rm -rf sim/ build/ arch-test/build
 
 help:
 	@echo "5-SIPP-ESR Build & Test Targets:"
@@ -67,6 +70,7 @@ help:
 	@echo "  make axi          test AXI4-Lite master bridge (Icarus)"
 	@echo "  make ecc          unit-test standalone SECDED ECC register file (Icarus)"
 	@echo "  make rtos         run preemptive FreeRTOS multitasking test (Icarus)"
+	@echo "  make arch         run official riscv-arch-test I/M/C/privilege/Zifencei suites"
 	@echo "  make fpga         simulate FPGA SoC (UART banner + LED blink)"
 	@echo "  make isa          run official riscv-tests ISA suites"
 	@echo "  make test         run all regression entries against tests/expected.txt"
