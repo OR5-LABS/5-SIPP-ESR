@@ -1,7 +1,7 @@
 // ============================================================================
 // five_sipp_esr_pkg.sv — Shared types & constants for the 5-SIPP-ESR RV32IM core.
 //
-// 5-SIPP-ESR ("Arjuna's divine bow") is the clean, golden-co-simulated reference
+// 5-SIPP-ESR is the clean, golden-co-simulated reference
 // RISC-V core. RV32IM, 5-stage in-order, machine-mode.
 // Authored from scratch as a verified baseline.
 // ============================================================================
