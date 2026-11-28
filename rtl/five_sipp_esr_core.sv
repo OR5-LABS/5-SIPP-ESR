@@ -728,6 +728,7 @@ module five_sipp_esr_core
   wire [XLEN-1:0] ex_tval = acc_fetch_fault                ? idex_pc    :
                             (acc_load_fault|acc_store_fault) ? ls_addr    :
                             illegal_all                      ? idex_instr :
+                            (idex_is_ebreak && arch_trap)     ? idex_pc    :
                             trig_to_exc                      ? trig_tval_w : 32'b0;
 
   // debug abstract CSR access steals the CSR file address/data while halted
@@ -912,6 +913,10 @@ module five_sipp_esr_core
   wire            br_needs_redirect = BPRED ? mispredict
                                             : (idex_is_jal || (idex_is_branch && br_taken));
 
+  // FENCE.I (Zifencei): MISC-MEM funct3=001. Flush the younger fetched
+  // instruction and refetch from pc+4 (instructions are always 32-bit).
+  wire idex_is_fencei = (idex_instr[6:0] == OP_FENCE) && (idex_instr[14:12] == 3'b001);
+
   always_comb begin
     redirect        = 1'b0;
     redirect_target = '0;
@@ -933,6 +938,8 @@ module five_sipp_esr_core
       end else if (idex_is_jal || idex_is_branch) begin
         // predicted control flow: only flush on misprediction (the win)
         redirect = br_needs_redirect; redirect_target = br_actual_next;
+      end else if (idex_is_fencei) begin
+        redirect = 1'b1; redirect_target = idex_pc + 32'd4;
       end else if (take_irq) begin
         redirect = 1'b1; redirect_target = mtvec_w;
       end
@@ -1225,8 +1232,14 @@ module five_sipp_esr_core
     always_ff @(posedge clk) begin
       if (rst) begin
         ghist <= '0;
+`ifdef FORMAL_SLANG
+        // yosys-slang rejects mixing blocking and non-blocking writes to one array
+        for (bi = 0; bi < BHT_ENTRIES; bi = bi + 1) bht[bi] <= 2'b01;
+        for (bi = 0; bi < BTB_ENTRIES; bi = bi + 1) btb_valid[bi] <= 1'b0;
+`else
         for (bi = 0; bi < BHT_ENTRIES; bi = bi + 1) bht[bi] = 2'b01; // weakly N-T
         for (bi = 0; bi < BTB_ENTRIES; bi = bi + 1) btb_valid[bi] = 1'b0;
+`endif
       end else if (bp_upd_en) begin
         // BHT: 2-bit saturating counter toward the actual direction (cond only)
         if (bp_upd_cond) begin
@@ -1264,10 +1277,15 @@ module five_sipp_esr_core
   assign rvfi_intr      = rvfi_intr_r;
   assign rvfi_mode      = 2'b11;
   assign rvfi_ixl       = 2'b01;
-  assign rvfi_rs1_addr  = memwb_rs1;
-  assign rvfi_rs2_addr  = memwb_rs2;
-  assign rvfi_rs1_rdata = memwb_rs1v;
-  assign rvfi_rs2_rdata = memwb_rs2v;
+  // RVFI: a source register the instruction does not read is reported as x0 / 0.
+  wire [6:0] rvfi_opc  = memwb_instr[6:0];
+  wire       rvfi_u1   = !(rvfi_opc == 7'b0110111 || rvfi_opc == 7'b0010111 || rvfi_opc == 7'b1101111);
+  wire       rvfi_u2   =  (rvfi_opc == 7'b1100011 || rvfi_opc == 7'b0100011 ||
+                           rvfi_opc == 7'b0110011 || rvfi_opc == 7'b0101111);
+  assign rvfi_rs1_addr  = rvfi_u1 ? memwb_rs1 : 5'd0;
+  assign rvfi_rs2_addr  = rvfi_u2 ? memwb_rs2 : 5'd0;
+  assign rvfi_rs1_rdata = (rvfi_u1 && memwb_rs1 != 5'd0) ? memwb_rs1v : 32'd0;
+  assign rvfi_rs2_rdata = (rvfi_u2 && memwb_rs2 != 5'd0) ? memwb_rs2v : 32'd0;
   assign rvfi_rd_addr   = memwb_rdwe ? memwb_rd     : 5'd0;
   assign rvfi_rd_wdata  = memwb_rdwe ? memwb_result : 32'd0;
   assign rvfi_pc_rdata  = memwb_pc;

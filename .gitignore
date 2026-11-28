@@ -75,7 +75,6 @@ coremark/
 dhrystone/
 embench/
 bench/
-arch-test/
 compliance/
 isa/
 run_arch_test.sh
@@ -85,3 +84,9 @@ run_arch_test.sh
 coremark/src/coremark.hex
 coremark/src/coremark.elf
 coremark/src/coremark.bin
+
+# riscv-arch-test: generated outputs and fetched suite (target/, Makefile, run_arch_test.py stay tracked)
+arch-test/build/
+arch-test/riscv-arch-test
+arch-test/riscv-test-suite
+arch-test/riscv-test-env

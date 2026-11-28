@@ -2,7 +2,7 @@
 # ============================================================================
 # 5-SIPP-ESR build & test driver (Verilator; Icarus Verilog for axi/ecc/rtos).
 #
-#   ./build.sh [sim|cosim|rvfi|debug|trigger|priv|axi|ecc|rtos|fpga|clean]
+#   ./build.sh [sim|cosim|rvfi|debug|trigger|priv|axi|ecc|rtos|arch|arch-sim|fpga|clean]
 #
 # 5-SIPP-ESR is the clean, golden-co-simulated 5-stage in-order RV32IMAC(+B) core.
 # The datapath leaf cells (ALU / muldiv / regfile / CSR / RVC / immgen / branch
@@ -67,7 +67,7 @@ find_gcc() {
 }
 
 if [[ "$ACTION" == "clean" ]]; then
-  rm -rf sim programs/build rtos/build build *.vcd
+  rm -rf sim programs/build rtos/build build arch-test/build *.vcd
   echo "Cleaned"; exit 0
 fi
 mkdir -p sim programs/build
@@ -164,6 +164,19 @@ if [[ "$ACTION" == "fpga" ]]; then
     "${CELLS[@]}" "${CORE[@]}" "$R/five_sipp_esr_uart.sv" \
     fpga/five_sipp_esr_fpga.sv fpga/tb_five_sipp_esr_fpga.sv
   check_run fpga '^FPGA: PASS$' sim/tb_five_sipp_esr_fpga
+  exit 0
+fi
+
+if [[ "$ACTION" == "arch-sim" || "$ACTION" == "arch" ]]; then
+  # Official riscv-arch-test (v2.7.4) compliance: I / M / C / privilege / Zifencei.
+  echo "Building 5-SIPP-ESR RISC-V Architectural Test simulator..."
+  $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr_arch \
+    "${CELLS[@]}" "${CORE[@]}" "${SOC[@]}" tb/tb_five_sipp_esr_arch.sv
+  if [[ "$ACTION" == "arch" ]]; then
+    echo "Running RISC-V Architectural Compliance Test suite..."
+    python3 arch-test/run_arch_test.py
+    exit $?
+  fi
   exit 0
 fi
 
