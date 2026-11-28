@@ -79,3 +79,9 @@ arch-test/
 compliance/
 isa/
 run_arch_test.sh
+
+# Required by run_tests.sh / CI: keep tracked (generated outputs stay ignored)
+!/coremark/
+coremark/src/coremark.hex
+coremark/src/coremark.elf
+coremark/src/coremark.bin
