@@ -1,6 +1,6 @@
 # Makefile -- top-level entry point for 5-SIPP-ESR workflows
 
-.PHONY: all sim cosim rvfi debug trigger priv axi ecc rtos arch fpga isa test bench coremark dhrystone clean help
+.PHONY: all sim cosim rvfi debug trigger priv axi ecc rtos arch fpga isa test bench coremark dhrystone clean help formal cocotb rand-cosim coverage
 
 all: sim
 
@@ -75,3 +75,17 @@ help:
 	@echo "  make isa          run official riscv-tests ISA suites"
 	@echo "  make test         run all regression entries against tests/expected.txt"
 	@echo "  make clean        clean simulation artifacts and build directories"
+
+formal:
+	chmod +x formal/run_formal.sh && ./formal/run_formal.sh
+
+cocotb:
+	mkdir -p sim
+	$(MAKE) -C dv/cocotb VLT_VERSION=5.049
+
+rand-cosim:
+	python3 dv/riscv_dv/gen_and_cosim.py --seeds 5
+
+coverage:
+	./tests/run_coverage.sh
+
