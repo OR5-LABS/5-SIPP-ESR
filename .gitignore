@@ -41,7 +41,6 @@ yosys*.log
 .pytest_cache/
 .cache/
 docs/architecture.md
-docs/benchmarks.md
 docs/bus-integration.md
 docs/csrs.md
 docs/debug.md
