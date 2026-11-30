@@ -29,7 +29,7 @@ rtos/build/
 *.hex
 *.o
 
-# run_isa.sh / run_tests.sh outputs
+# run_tests.sh outputs
 /build/
 
 # Synced from MIST-ES/.gitignore
@@ -69,24 +69,3 @@ sw/fpga_hello.elf
 sw/vivado*
 *.rpt
 sw/firmware.mem
-
-# Keep benchmark and extra test suites local only
-coremark/
-dhrystone/
-embench/
-bench/
-compliance/
-isa/
-run_arch_test.sh
-
-# Required by run_tests.sh / CI: keep tracked (generated outputs stay ignored)
-!/coremark/
-coremark/src/coremark.hex
-coremark/src/coremark.elf
-coremark/src/coremark.bin
-
-# riscv-arch-test: generated outputs and fetched suite (target/, Makefile, run_arch_test.py stay tracked)
-arch-test/build/
-arch-test/riscv-arch-test
-arch-test/riscv-test-suite
-arch-test/riscv-test-env

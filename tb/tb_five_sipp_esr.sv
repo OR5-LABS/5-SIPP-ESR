@@ -3,12 +3,12 @@
 //
 //   vvp sim/tb_five_sipp_esr +IMEM=programs/build/smoke.hex
 //   vvp sim/tb_five_sipp_esr +IMEM=... +TRACE=1   (emit retire trace for co-sim)
-//   +DMEM=<file>  optional: preload DRAM (0x8000_0000) as well (run_isa.sh)
+//   +DMEM=<file>  optional: preload DRAM (0x8000_0000) as well 
 //   +MAXCYC=<n>   optional: timeout in cycles (default 1,000,000,000)
 //   +IMEM_RW      optional: data stores to the IMEM range (0x0..) also write
 //                 IMEM, i.e. one unified code+data RAM as in the FPGA SoC
 //                 (fpga/five_sipp_esr_fpga.sv). five_sipp_esr_soc itself drops such stores.
-//                 Used by run_isa.sh for tests that write their own code region.
+//                 For tests that write their own code region.
 //
 // Exit protocol: a store to tohost (0x2000_0000) ends the run.
 //   tohost == 1  -> PASS
@@ -40,7 +40,7 @@ module tb_five_sipp_esr;
 
   string imem_file, dmem_file;
   integer trace_en;
-  longint maxcyc = 64'd1000000000;   // 1B cycles (supports 1000+ CoreMark iterations)
+  longint maxcyc = 64'd1000000000;   // 1B cycles 
   integer i;
 
   initial begin

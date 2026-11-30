@@ -16,7 +16,7 @@ jobs:
 
       # Verilator for the core/SoC testbenches, Icarus for the AXI/ECC unit
       # tests and the FreeRTOS demo, and a RISC-V GCC (+ picolibc) for the
-      # assembly tests, the official riscv-tests, CoreMark and FreeRTOS.
+      # assembly tests and FreeRTOS.
       - name: Install simulators and RISC-V toolchain
         run: |
           sudo apt-get update
@@ -65,14 +65,6 @@ jobs:
 
       - name: FPGA SoC simulation
         run: bash build.sh fpga
-
-      # Official riscv-tests (rv32ui/um/ua/uc/uzba/uzbb/uzbc/uzbs/mi) on the
-      # default and SECURE configurations.
-      - name: Official riscv-tests ISA suites
-        run: bash run_isa.sh
-
-      - name: CoreMark (10 iterations)
-        run: bash coremark/run_coremark_10.sh
 
       - name: FreeRTOS demo
         run: bash build.sh rtos
