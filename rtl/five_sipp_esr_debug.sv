@@ -24,7 +24,7 @@
 `default_nettype none
 
 module five_sipp_esr_debug #(
-  parameter logic [31:0] IDCODE = 32'h4741_4E44   // "GAND", bit0=1 per JTAG
+  parameter logic [31:0] IDCODE = 32'h5349_5031   // "SIP1", bit0=1 per JTAG
 )(
   input  wire        clk,
   input  wire        rst,

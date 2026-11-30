@@ -139,7 +139,7 @@ module tb_five_sipp_esr_trigger;
 
     jtag_reset;
     scan_dr(32, 64'd0, cap); idcode = cap[31:0];
-    if (idcode !== 32'h4741_4E44) begin $display("[TRG] FAIL idcode=%08x", idcode); errors++; end
+    if (idcode !== 32'h5349_5031) begin $display("[TRG] FAIL idcode=%08x", idcode); errors++; end
     else $display("[TRG] ok   idcode = %08x", idcode);
     scan_ir(5'h11);
     dmi_write(DMCONTROL, 32'h0000_0001);   // dmactive
