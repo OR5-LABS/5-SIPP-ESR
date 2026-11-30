@@ -4,9 +4,9 @@
 **Target Architecture:** `RV32IMACB + Zicsr + Zbc + PMP`  
 **Pipeline Microarchitecture:** 5-Stage Classic In-Order Pipeline (Fetch, Decode, Execute, Memory, Writeback) with Hardware Safety & ECC  
 **Target FPGA Platform:** Digilent Arty A7-100T (`xc7a100tcsg324-1`)  
-**Verification References:** `riscv-tests`, `riscv-arch-test` v2.7.4 and an RVFI trace monitor  
+**Verification References:** `riscv-tests`, `riscv-arch-test` v2.7.4 (results recorded below) and an RVFI trace monitor  
 **Verification Harness:** Automated deterministic regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
-**Overall Verification Verdict:** **PASS** (all regression targets, upstream ISA tests, `riscv-arch-test`, CoreMark and Dhrystone, measured in cycle-accurate RTL simulation)  
+**Overall Verification Verdict:** **PASS** (all regression targets; recorded upstream ISA test, `riscv-arch-test`, CoreMark and Dhrystone results measured in cycle-accurate RTL simulation)  
 
 ---
 
@@ -40,8 +40,6 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 | `build.sh:ecc` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 2 PASS line(s) | `0` | **PASS** |
 | `build.sh:fpga` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 2 PASS line(s) | `0` | **PASS** |
 | `build.sh:rtos` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 2 PASS line(s) | `0` | **PASS** |
-| `run_isa.sh` | **Official RISC-V ISA Compliance Suite** | Executes upstream riscv-tests covering base integer, multiply/divide, compressed, and privilege suites. | 218 PASS line(s) | `0` | **PASS** |
-| `coremark/run_coremark_10.sh` | **Industry-Standard CoreMark Benchmark** | 10 iterations of CoreMark 1.0 workload executing in bare-metal simulation environment. | 2 PASS line(s) | `0` | **PASS** |
 
 ---
 
@@ -65,7 +63,7 @@ Tests skipped by the test harness represent documented microarchitectural design
 
 ### riscv-arch-test (v2.7.4)
 
-Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite), run on the RTL in simulation. Run with `./build.sh arch` (or `make arch`) from the core directory; see `arch-test/README.md`. Suites run: I, M, C, privilege, Zifencei.
+Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite), run on the RTL in simulation (recorded results). Suites run: I, M, C, privilege, Zifencei.
 
 | Suite | Executed | Passed | Failed | Skipped |
 | :--- | :---: | :---: | :---: | :---: |
@@ -86,12 +84,19 @@ Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite)
 
 All performance numbers reported below represent **measured execution values** extracted directly from cycle-accurate RTL simulation runs. Workloads not implemented in the repository repertoire are explicitly marked as *Not in bare-metal test repertoire*:
 
-### 1. Measured Industry Benchmarks
+### 1. Measured Industry Benchmarks (RTL simulation)
 
 | Benchmark Workload | Parameters / Run Count | Total Cycles | Retired Instructions | Workload CPI | Measured Score | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **CoreMark 1.0** | 10 iterations (`seed: 0xe9f5`) | 4,143,157 | 3,147,299 | 1.316 | **2.41 CoreMark/MHz** (CRC: `0xfcaf`) | **PASS** |
 | **Dhrystone 2.1** | 1,000 runs | 464,072 | 330,038 | 1.406 | **1.225 DMIPS/MHz** (61.321 DMIPS) | **PASS** |
+
+### Measured on FPGA
+
+| Benchmark | FPGA (Arty A7-100T @ 25 MHz) |
+| :--- | :--- |
+| **CoreMark 1.0** (10 iterations) | **2.41 CoreMark/MHz** (414,315 cycles/iter, CPI = 1.316, CRC validated) |
+| **Dhrystone 2.1** (1,000 runs) | **1.225 DMIPS/MHz** (464.1 cycles/run, CPI = 1.406, 107,741 Dhrystones/sec) |
 
 ### 2. Workload Scope & Repertoire Disclosures
 

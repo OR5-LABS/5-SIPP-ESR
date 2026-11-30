@@ -32,7 +32,7 @@ so architectural results are identical with or without the predictor.
 
 ## Verification
 
-The predictor is exercised by the smoke and CoreMark workloads and is covered by
+The predictor is exercised by the smoke workload and is covered by
 the golden-model co-simulation and the RVFI self-check — the committed
 instruction stream is identical to the golden model regardless of prediction
 outcomes. See [Verification](verification.md).

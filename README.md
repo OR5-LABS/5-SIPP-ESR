@@ -12,7 +12,7 @@
 
 </div>
 
-A high-efficiency **RV32IMACB** 5-stage in-order processor core written in SystemVerilog. Engineered with full operand forwarding, dynamic branch prediction, and optional `SECURE` M/U-mode PMP isolation, it targets embedded control planes, real-time RTOS workloads, and FPGA soft-core deployments.
+A compact **RV32IMACB** core written in SystemVerilog. Built around a 5-stage in-order pipeline with full operand forwarding, dynamic branch prediction, and optional `SECURE` M/U-mode PMP isolation, it targets embedded control planes, real-time RTOS workloads, and FPGA soft-core deployments.
 
 ---
 
@@ -57,14 +57,14 @@ Synthesized and implemented using **AMD Vivado 2023.2** targeting the **Arty A7-
 
 ## Benchmark Metrics
 
-Measured on FPGA **Arty A7-100T**.
+Measured on FPGA  **Arty A7-100T**.
 
 | Benchmark | FPGA (Arty A7-100T @ 25 MHz) |
 | :--- | :--- |
-| **CoreMark 1.0** (10 iterations) | **2.41 CoreMark/MHz** (414,315 cycles/iter, CPI = 1.316, CRC Validated) |
-| **Dhrystone 2.1** (1,000 runs) | **1.225 DMIPS/MHz** (464.1 cycles/run, CPI = 1.406, 107,741 Dhrystones/sec) |
+| **CoreMark 1.0** (10 iterations) | **2.41 CoreMark/MHz** |
+| **Dhrystone 2.1** (1,000 runs) | **1.225 DMIPS/MHz** |
 
-Detailed results, compiler flags, and methodology: **[docs/index.md](docs/index.md)**
+Detailed results: **[tests.md](tests.md)**
 
 ---
 

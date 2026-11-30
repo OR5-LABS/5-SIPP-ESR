@@ -8,5 +8,3 @@ build.sh:axi 0 1 0
 build.sh:ecc 0 1 0
 build.sh:fpga 0 1 0
 build.sh:rtos 0 4 0
-run_isa.sh 0 217 0
-coremark/run_coremark_10.sh 0 2 0

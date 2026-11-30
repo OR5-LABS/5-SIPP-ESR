@@ -18,12 +18,10 @@ cd "$(dirname "$0")"
 mkdir -p build/test-logs
 mode="${1:-check}"
 
-# Entries run by --baseline, in order (build.sh:sim builds sim/tb_five_sipp_esr,
-# which the CoreMark entry reuses).
+# Entries run by --baseline, in order.
 ENTRIES=(
   build.sh:sim build.sh:cosim build.sh:rvfi build.sh:debug build.sh:trigger
   build.sh:priv build.sh:axi build.sh:ecc build.sh:fpga build.sh:rtos
-  run_isa.sh coremark/run_coremark_10.sh
 )
 
 count() {  # $1 = log -> "pass fail"

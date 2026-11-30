@@ -18,8 +18,8 @@ module five_sipp_esr_core
 #(
   parameter logic [XLEN-1:0] RESET_PC = 32'h0000_0000,
   // Dynamic branch prediction (gshare BHT + BTB). Default ON — verified
-  // ISA-correct by the official riscv-tests (./run_isa.sh), golden co-sim MATCH
-  // (142 retires), and ~19% fewer cycles on benchmark.c (111,086 -> 89,914). The predictor is
+  // ISA-correct (golden co-sim MATCH
+  // (142 retires). The predictor is
   // halfword-granular (pc[1] in the index) so RVC 4-byte branches at 2-byte-
   // aligned PCs can't alias a neighbouring compressed instruction into a false
   // BTB hit. Set BPRED=0 for the static predict-not-taken baseline. See GAPS.md.
@@ -31,7 +31,7 @@ module five_sipp_esr_core
   // isolation on the 5-stage fetch + load/store paths) + RV32 'N' user-level
   // traps (ustatus/uie/utvec/uepc/ucause/utval/uscratch/uip + URET + medeleg
   // delegation to U). Default 0 => the M-mode-only core without any U-mode or
-  // PMP logic (./run_isa.sh runs the official riscv-tests on both). See the SECURE overlay
+  // PMP logic. See the SECURE overlay
   // blocks in EX for the verified M/U/N + PMP path.
   parameter bit              SECURE    = 1'b0
 )(
