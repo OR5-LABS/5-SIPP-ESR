@@ -1,5 +1,5 @@
 // ============================================================================
-// five_sipp_esr_core.sv — RV32IM, 5-stage in-order pipeline (IF ID EX MEM WB).
+// five_sipp_esr_core.sv — RV32IMACB (+Zicsr, Zbc), 5-stage in-order pipeline (IF ID EX MEM WB).
 //
 //   * Full forwarding (EX/MEM, MEM/WB -> EX), one-cycle load-use stall.
 //   * Branches/jumps resolve in EX with a single redirect + 2-stage flush.
