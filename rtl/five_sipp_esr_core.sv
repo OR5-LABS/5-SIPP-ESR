@@ -301,8 +301,19 @@ module five_sipp_esr_core
   wire f_is_call   = BPRED && (f_is_jal || f_is_jalr) && f_rd_link;    // push
   // returns predict from the RAS top; everything else keeps the BTB/BHT prediction
   wire               ras_predict    = f_is_ret && ras_valid;
-  wire               predict_taken_f  = ras_predict ? 1'b1 : predict_taken;
-  wire [XLEN-1:0]    predict_target_f = ras_predict ? ras[ras_top_idx] : predict_target;
+  // direct jumps: target is pc + J-immediate, so no BTB entry is needed
+  wire               jal_predict = BPRED && f_is_jal;
+  wire [XLEN-1:0]    jal_tgt = pc + {{12{fetched_instr[31]}}, fetched_instr[19:12],
+                                     fetched_instr[20], fetched_instr[30:21], 1'b0};
+  wire               predict_taken_f  = (ras_predict || jal_predict) ? 1'b1 : predict_taken;
+  wire [XLEN-1:0]    predict_target_f = jal_predict ? jal_tgt : ras_predict ? ras[ras_top_idx] : predict_target;
+
+  // Straight-line code entering the upper half of the word just read: if a 32-bit
+  // instruction starts there, save that half now and skip the extra fetch beat.
+  wire [XLEN-1:0] f_seq_pc  = pc + {29'd0, fetched_len};
+  wire            seq_strad = !predict_taken_f && f_seq_pc[1] &&
+                              (f_seq_pc[XLEN-1:2] == imem_addr[XLEN-1:2]) &&
+                              (imem_rdata[17:16] == 2'b11);
 
   // merged fetch (PC + IF/ID) with RVC straddle handling.
   // On a predicted-taken control-flow instr, the sequential fetch is steered to
@@ -332,7 +343,8 @@ module five_sipp_esr_core
       ifid_pred_taken  <= predict_taken_f;
       ifid_pred_target <= predict_target_f;
       ifid_ghist       <= ghist;
-      straddle         <= 1'b0;
+      straddle         <= seq_strad;
+      if (seq_strad) strad_lo <= imem_rdata[31:16];
       pc               <= predict_taken_f ? predict_target_f
                                           : (pc + {29'd0, fetched_len});
       // RAS maintenance (call pushes return addr, return pops). f_is_call and

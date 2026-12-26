@@ -20,10 +20,10 @@ module five_sipp_esr_muldiv
   input  logic [XLEN-1:0]   a,
   input  logic [XLEN-1:0]   b,
   output logic              busy,
-  output logic              done,
-  output logic [XLEN-1:0]   result
+  output wire               done,
+  output wire  [XLEN-1:0]   result
 );
-  typedef enum logic [1:0] { S_IDLE, S_MUL, S_DIV, S_FIN } state_e;
+  typedef enum logic [2:0] { S_IDLE, S_MUL, S_NORM, S_DIV, S_FIN } state_e;
   state_e state;
 
   md_op_e          op_q;
@@ -63,15 +63,28 @@ module five_sipp_esr_muldiv
   wire  [31:0]     rem_lo = rem_q[XLEN-1:0];
   wire  [XLEN:0]   rem_shifted = {rem_lo, dividend_mag[bit_idx]};
 
+  // Skip the dividend's leading zeros: find its top set bit and start there.
+  logic [4:0] msb;
+  always_comb begin
+    msb = 5'd0;
+    for (int i = 1; i < 32; i++) if (dividend_mag[i]) msb = 5'(i);
+  end
+
   assign busy = (state != S_IDLE);
+
+  // Multiply finishes in S_MUL (operands already registered); divide is registered.
+  logic            done_q;
+  logic [XLEN-1:0] result_q;
+  assign done   = done_q || (state == S_MUL);
+  assign result = (state == S_MUL) ? ((op_q == MD_MUL) ? prod_lo : prod_hi) : result_q;
 
   always_ff @(posedge clk) begin
     if (rst) begin
       state  <= S_IDLE;
-      done   <= 1'b0;
-      result <= '0;
+      done_q   <= 1'b0;
+      result_q <= '0;
     end else begin
-      done <= 1'b0;
+      done_q <= 1'b0;
       case (state)
         // ---------------------------------------------------------------
         S_IDLE: if (start) begin
@@ -92,26 +105,28 @@ module five_sipp_esr_muldiv
             rem_q        <= '0;
             neg_quot     <= (op==MD_DIV) && (a[31] ^ b[31]);
             neg_rem      <= (op==MD_REM) && a[31];
-            bit_idx      <= 5'd31;
-            state        <= S_DIV;
+            state        <= S_NORM;
           end
         end
         // ---------------------------------------------------------------
         S_MUL: begin
-          result <= (op_q == MD_MUL) ? prod_lo : prod_hi;
-          done   <= 1'b1;
           state  <= S_IDLE;
+        end
+        // ---------------------------------------------------------------
+        S_NORM: begin
+          bit_idx <= msb;
+          state   <= S_DIV;
         end
         // ---------------------------------------------------------------
         S_DIV: begin
           if (div_by_zero) begin
-            result <= (op_q == MD_DIV)  ? 32'hFFFF_FFFF :
+            result_q <= (op_q == MD_DIV)  ? 32'hFFFF_FFFF :
                       (op_q == MD_DIVU) ? 32'hFFFF_FFFF : dividend_raw;
-            done   <= 1'b1;
+            done_q   <= 1'b1;
             state  <= S_IDLE;
           end else if (div_overflow) begin
-            result <= (op_q == MD_DIV) ? 32'h8000_0000 : 32'd0;
-            done   <= 1'b1;
+            result_q <= (op_q == MD_DIV) ? 32'h8000_0000 : 32'd0;
+            done_q   <= 1'b1;
             state  <= S_IDLE;
           end else begin
             if (rem_shifted >= {1'b0, divisor_mag}) begin
@@ -128,12 +143,12 @@ module five_sipp_esr_muldiv
         // ---------------------------------------------------------------
         S_FIN: begin
           unique case (op_q)
-            MD_DIV  : result <= neg_quot ? (~quotient_q + 1'b1) : quotient_q;
-            MD_DIVU : result <= quotient_q;
-            MD_REM  : result <= neg_rem  ? (~rem_lo + 1'b1) : rem_lo;
-            default : result <= rem_lo;        // REMU
+            MD_DIV  : result_q <= neg_quot ? (~quotient_q + 1'b1) : quotient_q;
+            MD_DIVU : result_q <= quotient_q;
+            MD_REM  : result_q <= neg_rem  ? (~rem_lo + 1'b1) : rem_lo;
+            default : result_q <= rem_lo;        // REMU
           endcase
-          done  <= 1'b1;
+          done_q  <= 1'b1;
           state <= S_IDLE;
         end
         default: state <= S_IDLE;
