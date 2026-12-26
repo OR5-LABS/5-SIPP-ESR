@@ -2,6 +2,7 @@
 # run.sh <work dir> <vtop> [SECURE 0|1] [first seed] [seeds per test]
 # Random programs from riscv-dv's Python generator (pyflow, no commercial simulator), run on
 # Spike and on the RTL and compared instruction by instruction.
+# The test type "own" uses gen.py instead (see there why); TESTS selects the types.
 # Needs RISCV_DV (checkout), DV_PY (python with pyvsc), SPIKE, GCC_PREFIX.
 set -uo pipefail
 W=$1 X=$(realpath "$2") SEC=${3:-0} S0=${4:-1} N=${5:-2}; H=$(cd "$(dirname "$0")" && pwd); : "${RISCV_DV:?}" "${DV_PY:?}" "${SPIKE:?}" "${GCC_PREFIX:?}"
@@ -17,7 +18,8 @@ declare -A OPT=(
   [jump]="+instr_cnt=${CNT:-4000} +num_of_sub_program=5 +directed_instr_1=riscv_jal_instr,20"
   [illegal]="$C +illegal_instr_ratio=5" )
 for t in ${TESTS:-arith rand unaligned amo jump illegal}; do for ((s=S0; s<S0+N; s++)); do n=${t}_$s
-  (ulimit -t ${GT:-1800}; PYTHONPATH=$PWD/pygen $DV_PY pygen/pygen_src/test/riscv_instr_base_test.py --num_of_tests=1 --start_idx=0 --asm_file_name="$W/$n" --target=sipp_esr5 --log_file_name="$W/$n.gen" --seed=$s ${OPT[$t]//+/--} > "$W/$n.gen.out" 2>&1)
+  if [ $t = own ]; then python3 "$H/gen.py" $s ${CNT:-4000} $SEC > "$W/${n}_0.S"; else
+  (ulimit -t ${GT:-1800}; PYTHONPATH=$PWD/pygen $DV_PY pygen/pygen_src/test/riscv_instr_base_test.py --num_of_tests=1 --start_idx=0 --asm_file_name="$W/$n" --target=sipp_esr5 --log_file_name="$W/$n.gen" --seed=$s ${OPT[$t]//+/--} > "$W/$n.gen.out" 2>&1); fi
   a=$W/${n}_0.S; [ -s "$a" ] || { echo "$n GEN_FAILED: $(tail -1 "$W/$n.gen.out" | cut -c1-150)"; continue; }
   ${GCC_PREFIX}gcc -static -mcmodel=medany -nostdlib -nostartfiles -I"$RISCV_DV/user_extension" -T"$RISCV_DV/scripts/link.ld" -march=$ISA -mabi=ilp32 "$a" -o "$W/$n.elf" 2> "$W/$n.cc" || { echo "$n ASM_FAILED: $(grep -m1 rror "$W/$n.cc" | cut -c1-150)"; continue; }
   th=$(${GCC_PREFIX}nm "$W/$n.elf" | awk '$3=="tohost"{print $1}')
