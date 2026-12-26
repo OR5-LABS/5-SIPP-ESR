@@ -47,27 +47,27 @@ A compact **RV32IMACB** core written in SystemVerilog. Built around a 5-stage in
 
 ## Resource Utilization
 
-Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-1`, slowest speed grade) at 95 MHz, timing met (WNS +0.365 ns, WHS +0.100 ns).
+Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-1`, slowest speed grade) at 105 MHz, timing met (WNS +0.004 ns, WHS +0.083 ns).
 
 | Configuration | LUTs | Registers | BRAM | DSP |
 | :--- | :---: | :---: | :---: | :---: |
-| **Core, default** (`RV32IMACB`, M-mode) | 5,286 | 1,977 | 0 | 4 |
-| Whole benchmark design (core, 96 KB RAM, UART) | 5,347 | 2,112 | 24 | 4 |
+| **Core, default** (`RV32IMACB`, M-mode) | 5,214 | 1,943 | 0 | 4 |
+| Whole benchmark design (core, 96 KB RAM, UART) | 5,277 | 2,078 | 24 | 4 |
 
-The `SECURE` configuration has not been implemented on the FPGA yet. Report: [implementation_95MHz.txt](fpga/arty_bench/results/implementation_95MHz.txt).
+The `SECURE` configuration has not been implemented on the FPGA yet. Report: [implementation_105MHz.txt](fpga/arty_bench/results/implementation_105MHz.txt).
 
 ---
 
 ## Benchmark Metrics
 
-Measured on the **Arty A7-100T** at 95 MHz (RTL commit `3aa57f9`), code and data in on-chip block RAM, GCC 14.2.0, `rv32im_zicsr`.
+Measured on the **Arty A7-100T** at 105 MHz (RTL commit `1a20409`), code and data in on-chip block RAM, GCC 14.2.0, `rv32im_zicsr`.
 
-| Benchmark | Score | At 95 MHz | Previous version, at 40 MHz |
+| Benchmark | Score | At 105 MHz | Previous version, at 40 MHz |
 | :--- | :---: | :---: | :---: |
-| **CoreMark 1.0** (4,750 iterations, 13.9 s) | **3.590 CoreMark/MHz** | 341.1 CoreMark | 3.600 (144.0) |
-| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.704 DMIPS/MHz** | 161.9 DMIPS | 1.678 (67.1 DMIPS) |
+| **CoreMark 1.0** (5,250 iterations, 13.9 s) | **3.590 CoreMark/MHz** | 377.0 CoreMark | 3.600 (144.0) |
+| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.724 DMIPS/MHz** | 181.1 DMIPS | 1.678 (67.1 DMIPS) |
 
-The CoreMark sources are the unmodified EEMBC files. Board output: [CoreMark](fpga/arty_bench/results/coremark_95MHz.uart.txt), [Dhrystone](fpga/arty_bench/results/dhrystone_95MHz.uart.txt). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). Compiler flags are in tests.md; scores built with other flags or memory systems are not directly comparable.
+The CoreMark sources are the unmodified EEMBC files. Board output: [CoreMark](fpga/arty_bench/results/coremark_105MHz.uart.txt), [Dhrystone](fpga/arty_bench/results/dhrystone_105MHz.uart.txt). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). Compiler flags are in tests.md; scores built with other flags or memory systems are not directly comparable.
 
 Detailed results: **[tests.md](tests.md)**
 

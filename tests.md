@@ -84,12 +84,12 @@ Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite)
 
 All performance numbers reported below represent **measured execution values** taken from runs on the Digilent Arty A7-100T FPGA. Workloads not implemented in the repository repertoire are explicitly marked as *Not in bare-metal test repertoire*:
 
-### Current core (FPGA, Arty A7-100T, 95 MHz, RTL commit `3aa57f9`)
+### Current core (FPGA, Arty A7-100T, 105 MHz, RTL commit `1a20409`)
 
 | Benchmark | Flags (GCC 14.2, `rv32im_zicsr`, `ilp32`) | Score |
 | :--- | :--- | :---: |
-| **CoreMark 1.0** | `-O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | **3.590 CoreMark/MHz** (341.1 CoreMark) |
-| **Dhrystone 2.1** (500,000 runs) | `-O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | **1.704 DMIPS/MHz** (161.9 DMIPS) |
+| **CoreMark 1.0** | `-O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | **3.590 CoreMark/MHz** (377.0 CoreMark) |
+| **Dhrystone 2.1** (500,000 runs) | `-O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | **1.724 DMIPS/MHz** (181.1 DMIPS) |
 
 Benchmark SoC, firmware sources and board logs: `fpga/arty_bench/`. The previous version scored 3.600 CoreMark/MHz at 40 MHz (144.0 CoreMark).
 
@@ -119,7 +119,7 @@ Benchmark SoC, firmware sources and board logs: `fpga/arty_bench/`. The previous
 | **Store Throughput** | `1.00 cyc` | `1.00 cyc` | Store issued from EX over the data-memory port; no store buffer | **PASS** |
 | **CSR Read / Write Access** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | CSR file (`five_sipp_esr_csr`) accessed in EX, Zicsr | **PASS** |
 | **Hardware Multiplier** | `DSP backed` | `DSP backed` | Pipelined: partial products registered in EX, summed in MEM; a dependent instruction waits one cycle | **PASS** |
-| **Hardware Divider / Remainder** | `up to 35 cyc` | `up to 35 cyc` | Iterative shift-subtract divider that skips the leading zeros of the dividend | **PASS** |
+| **Hardware Divider / Remainder** | `2 - 19 cyc` from start to result | by design, not measured per instruction | Restoring divider, two quotient bits per cycle, dividend aligned to the divisor first | **PASS** |
 
 ### Microarchitectural Disclosures & Pipeline Hazards
 
@@ -129,17 +129,17 @@ Benchmark SoC, firmware sources and board logs: `fpga/arty_bench/`. The previous
 
 ## 6. Physical FPGA Implementation & Resource Characterization (Digilent Arty A7-100T)
 
-> Core alone (default configuration), from the 95 MHz implementation of the benchmark design. RTL commit `3aa57f9`.
+> Core alone (default configuration), from the 105 MHz implementation of the benchmark design. RTL commit `1a20409`.
 
 Synthesized and characterized with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`):
 
 | Resource Metric | Hardware Allocation | Utilization Details | Fits Target |
 | :--- | :---: | :--- | :---: |
-| **Slice LUTs** | **5,286** | 5,048 Logic, 238 Memory LUTs / LUTRAM | **PASS** |
-| **Flip-Flops (Registers)** | **1,977** | Dedicated sequential registers | **PASS** |
+| **Slice LUTs** | **5,214** | 4,976 Logic, 238 Memory LUTs / LUTRAM | **PASS** |
+| **Flip-Flops (Registers)** | **1,943** | Dedicated sequential registers | **PASS** |
 | **DSP Slices (DSP48E1)** | **4** | Dedicated DSP hardware multiply/accumulate blocks | **PASS** |
 | **Block RAM (BRAM)** | **0** | Embedded Block RAM allocation | **PASS** |
-| **Total LUT Utilization** | **8.3%** | Percentage of available Artix-7 100T resources | **PASS** |
+| **Total LUT Utilization** | **8.2%** | Percentage of available Artix-7 100T resources | **PASS** |
 
 ---
 
