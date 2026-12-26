@@ -126,8 +126,11 @@ module five_sipp_esr_csr
   assign pmpcfg_o  = pmpcfg_r;
   assign pmpaddr_o = pmpaddr_r;
 
-  wire is_pmpaddr = (csr_addr[11:4] == 8'h3B);                 // 0x3B0..0x3BF
-  wire is_pmpcfg  = (csr_addr[11:2] == 10'h0E8);               // 0x3A0..0x3A3
+  // Only implemented entries respond; the CSRs of the others read 0 and ignore writes, so
+  // software probing for regions cannot rely on an entry that is never checked.
+  wire is_pmpaddr = (csr_addr[11:4] == 8'h3B)  && ({1'b0, csr_addr[3:0]} < PMP_REGIONS);
+
+  wire is_pmpcfg  = (csr_addr[11:2] == 10'h0E8) && ({1'b0, csr_addr[1:0], 2'b00} < PMP_REGIONS);
 
   // misa is supplied by the MISA_VAL parameter (per-core true ISA advertisement).
 

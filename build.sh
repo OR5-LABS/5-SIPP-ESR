@@ -80,7 +80,7 @@ if [[ "$ACTION" == "priv" ]]; then
   python3 programs/build_ntrap.py
   # Assembly tests (Smepmp MML, U-mode CSR/MRET privilege, PMP on AMOs)
   TCP=$(find_gcc)
-  for t in mml upriv pmp_amo pmp_tor_lock pmp_cross mtvec_vec; do
+  for t in mml upriv pmp_amo pmp_tor_lock pmp_cross pmp_count mtvec_vec; do
     "$TCP-gcc" -march=rv32imac_zicsr -mabi=ilp32 -nostdlib -nostartfiles -static \
       -fno-pic -Wl,--no-relax -T sw/link.ld "sw/priv/${t}_test.S" -o "programs/build/asm_$t.elf"
     "$TCP-objcopy" -O binary -j .text "programs/build/asm_$t.elf" "programs/build/asm_$t.bin"
@@ -91,7 +91,7 @@ if [[ "$ACTION" == "priv" ]]; then
     || { tail -20 sim/priv_build.log; echo "priv: build FAILED"; exit 1; }
   fail=0
   for t in ustore_fault ustore_ok ecall_u ecall_m ifetch_fault ifetch_ok ucsr_u ucsr_m \
-           udeleg nodel mml upriv pmp_amo pmp_tor_lock pmp_cross mtvec_vec; do
+           udeleg nodel mml upriv pmp_amo pmp_tor_lock pmp_cross pmp_count mtvec_vec; do
     hex=""
     [[ -f programs/build/priv_$t.hex  ]] && hex=programs/build/priv_$t.hex
     [[ -f programs/build/ntrap_$t.hex ]] && hex=programs/build/ntrap_$t.hex
