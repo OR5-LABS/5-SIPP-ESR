@@ -53,12 +53,13 @@ module five_sipp_esr_trigger
   input  logic [XLEN-1:0]   chk_pc,       // its PC (for execute match)
   input  logic              chk_mem_re,   // it is a load  (for load match)
   input  logic              chk_mem_we,   // it is a store (for store match)
-  input  logic [XLEN-1:0]   chk_mem_addr, // its data address (for l/s match)
+  input  logic [XLEN-1:0]   chk_mem_base, // its data address is base + offset; kept apart
+  input  logic [XLEN-1:0]   chk_mem_offs, // so that the match needs no carry chain
 
-  output logic              trig_exec,    // an execute (PC) trigger matched
-  output logic              trig_ldst,    // a load/store (addr) trigger matched
-  output logic              trig_action,  // matched trigger's action (1=debug,0=exc)
-  output logic [XLEN-1:0]   trig_tval,    // faulting PC/address (for mtval / dpc note)
+  output logic              trig_exec,     // an execute (PC) trigger matched
+  output logic              trig_exec_dbg, // ... with action = enter debug mode
+  output logic              trig_ldst,     // a load/store trigger matched (and no execute one)
+  output logic              trig_ldst_dbg,
   output logic [NTRIG-1:0]  trig_fire_mask, // which slots matched this cycle
 
   // hit strobe: pulse the slot index that fired so its sticky hit bit is set
@@ -100,42 +101,37 @@ module five_sipp_esr_trigger
     endcase
   end
 
+  // base + offs == k, without computing the sum: bit i matches when a^b^k equals the
+  // carry that a, b and k imply from bit i-1 (one 6-input function per bit).
+  function automatic logic sum_eq(input [XLEN-1:0] a, input [XLEN-1:0] b, input [XLEN-1:0] k);
+    logic [XLEN-1:0] c;
+    c      = {(a[XLEN-2:0] & b[XLEN-2:0]) | ((a[XLEN-2:0] | b[XLEN-2:0]) & ~k[XLEN-2:0]), 1'b0};
+    sum_eq = ((a ^ b ^ k) == c);
+  endfunction
+
   // ---- combinational match over all slots ----------------------------------
   // Equal-match only. Execute matches the fetched instruction PC; load/store
   // matches the (word) data address. Priority: lowest slot index wins.
-  logic exec_hit, ldst_hit, act_hit;
-  logic [XLEN-1:0] tval_hit;
-  logic [NTRIG-1:0] fire_mask;
+  // Execute matches have priority over data matches; the lowest slot sets the action.
+  logic             exec_hit, exec_act, ldst_hit, ldst_act;
+  logic [NTRIG-1:0] exec_mask, ldst_mask;
   always_comb begin
-    exec_hit = 1'b0; ldst_hit = 1'b0; act_hit = 1'b0; tval_hit = '0;
-    fire_mask = '0;
-    for (ti = 0; ti < NTRIG; ti = ti + 1) begin
-      if (chk_valid && slot_enabled(tdata1[ti])) begin
-        // execute (PC) match
-        if (slot_exec(tdata1[ti]) && (chk_pc == tdata2[ti])) begin
-          if (!exec_hit && !ldst_hit) begin
-            exec_hit = 1'b1; act_hit = slot_action(tdata1[ti]); tval_hit = chk_pc;
-          end
-          fire_mask[ti] = 1'b1;
-        end
-        // load/store (address) match
-        if (((slot_load(tdata1[ti]) && chk_mem_re) ||
-             (slot_store(tdata1[ti]) && chk_mem_we)) &&
-            (chk_mem_addr == tdata2[ti])) begin
-          if (!exec_hit && !ldst_hit) begin
-            ldst_hit = 1'b1; act_hit = slot_action(tdata1[ti]); tval_hit = chk_mem_addr;
-          end
-          fire_mask[ti] = 1'b1;
-        end
-      end
+    exec_hit = 1'b0; exec_act = 1'b0; ldst_hit = 1'b0; ldst_act = 1'b0;
+    for (int k = NTRIG-1; k >= 0; k--) begin
+      exec_mask[k] = chk_valid && slot_enabled(tdata1[k]) && slot_exec(tdata1[k]) &&
+                     (chk_pc == tdata2[k]);
+      ldst_mask[k] = chk_valid && slot_enabled(tdata1[k]) &&
+                     ((slot_load(tdata1[k]) && chk_mem_re) || (slot_store(tdata1[k]) && chk_mem_we)) &&
+                     sum_eq(chk_mem_base, chk_mem_offs, tdata2[k]);
+      if (exec_mask[k]) begin exec_hit = 1'b1; exec_act = slot_action(tdata1[k]); end
+      if (ldst_mask[k]) begin ldst_hit = 1'b1; ldst_act = slot_action(tdata1[k]); end
     end
   end
-
   assign trig_exec      = exec_hit;
-  assign trig_ldst      = ldst_hit;
-  assign trig_action    = act_hit;
-  assign trig_tval      = tval_hit;
-  assign trig_fire_mask = fire_mask;
+  assign trig_exec_dbg  = exec_act;
+  assign trig_ldst      = ldst_hit && !exec_hit;
+  assign trig_ldst_dbg  = ldst_act;
+  assign trig_fire_mask = exec_mask | ldst_mask;
 
   // ---- write / sticky-hit ---------------------------------------------------
   always_ff @(posedge clk) begin

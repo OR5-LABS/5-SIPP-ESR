@@ -1,7 +1,7 @@
 // ============================================================================
-// five_sipp_esr_muldiv.sv — RV32M multiply/divide unit (multi-cycle).
+// five_sipp_esr_muldiv.sv — RV32M divide/remainder unit (multi-cycle).
 //
-//   * MUL family : 1-cycle latched 64-bit product (picks hi/lo, signedness).
+//   * MUL family : not here. Multiplies are pipelined in the core (EX -> MEM).
 //   * DIV family : iterative shift-subtract over absolute values (32 steps) plus a
 //                  sign-fixup cycle. Implements RISC-V div-by-zero/overflow.
 //
@@ -23,32 +23,11 @@ module five_sipp_esr_muldiv
   output wire               done,
   output wire  [XLEN-1:0]   result
 );
-  typedef enum logic [2:0] { S_IDLE, S_MUL, S_NORM, S_DIV, S_FIN } state_e;
+  typedef enum logic [1:0] { S_IDLE, S_NORM, S_DIV, S_FIN } state_e;
   state_e state;
 
   md_op_e          op_q;
   logic [XLEN-1:0] a_q, b_q;
-
-  // ---- multiply: combinational 64-bit product on latched operands ----------
-  // Operands are explicitly extended to 64 bits BEFORE the multiply so the full
-  // product is formed (a 32x32 product needs 64-bit operands in the multiply;
-  // relying on context width mis-computes the high word — caught by riscv-tests
-  // mulh/mulhsu). se_* = sign-extended, ze_* = zero-extended.
-  wire [63:0] se_a = {{32{a_q[31]}}, a_q};
-  wire [63:0] se_b = {{32{b_q[31]}}, b_q};
-  wire [63:0] ze_a = {32'b0, a_q};
-  wire [63:0] ze_b = {32'b0, b_q};
-  logic [63:0] prod;
-  always_comb begin
-    unique case (op_q)
-      MD_MUL, MD_MULH : prod = se_a * se_b;   // signed x signed
-      MD_MULHSU       : prod = se_a * ze_b;   // signed x unsigned
-      default         : prod = ze_a * ze_b;   // MULHU / MUL (unsigned)
-    endcase
-  end
-  // hoisted const part-selects (iverilog 12 needs these in continuous assigns)
-  wire [31:0] prod_lo = prod[31:0];
-  wire [31:0] prod_hi = prod[63:32];
 
   // ---- division working state ----------------------------------------------
   logic [4:0]      bit_idx;       // current dividend bit (31 .. 0)
@@ -72,11 +51,10 @@ module five_sipp_esr_muldiv
 
   assign busy = (state != S_IDLE);
 
-  // Multiply finishes in S_MUL (operands already registered); divide is registered.
   logic            done_q;
   logic [XLEN-1:0] result_q;
-  assign done   = done_q || (state == S_MUL);
-  assign result = (state == S_MUL) ? ((op_q == MD_MUL) ? prod_lo : prod_hi) : result_q;
+  assign done   = done_q;
+  assign result = result_q;
 
   always_ff @(posedge clk) begin
     if (rst) begin
@@ -91,10 +69,7 @@ module five_sipp_esr_muldiv
           op_q <= op;
           a_q  <= a;
           b_q  <= b;
-          if ((op == MD_MUL) || (op == MD_MULH) ||
-              (op == MD_MULHSU) || (op == MD_MULHU)) begin
-            state <= S_MUL;
-          end else begin
+          begin
             div_by_zero  <= (b == 32'd0);
             div_overflow <= ((op == MD_DIV || op == MD_REM) &&
                              (a == 32'h8000_0000) && (b == 32'hFFFF_FFFF));
@@ -109,15 +84,24 @@ module five_sipp_esr_muldiv
           end
         end
         // ---------------------------------------------------------------
-        S_MUL: begin
-          state  <= S_IDLE;
-        end
-        // ---------------------------------------------------------------
         S_NORM: begin
           bit_idx <= msb;
           state   <= S_DIV;
         end
         // ---------------------------------------------------------------
+`ifdef RISCV_FORMAL_ALTOPS
+        // riscv-formal alternative operations: same handshake, no iteration
+        S_DIV: begin
+          unique case (op_q)
+            MD_DIV  : result_q <= (a_q - b_q) ^ 32'h7f8529ec;
+            MD_DIVU : result_q <= (a_q - b_q) ^ 32'h10e8fd70;
+            MD_REM  : result_q <= (a_q - b_q) ^ 32'h8da68fa5;
+            default : result_q <= (a_q - b_q) ^ 32'h3138d0e1;
+          endcase
+          done_q <= 1'b1;
+          state  <= S_IDLE;
+        end
+`else
         S_DIV: begin
           if (div_by_zero) begin
             result_q <= (op_q == MD_DIV)  ? 32'hFFFF_FFFF :
@@ -140,6 +124,7 @@ module five_sipp_esr_muldiv
             else                 bit_idx <= bit_idx - 1'b1;
           end
         end
+`endif
         // ---------------------------------------------------------------
         S_FIN: begin
           unique case (op_q)

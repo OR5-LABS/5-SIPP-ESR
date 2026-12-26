@@ -63,7 +63,8 @@ module five_sipp_esr_csr
   input  logic              irq_soft,   // MSIP
   input  logic              irq_ext,    // MEIP
 
-  output logic [XLEN-1:0]   mtvec_o,
+  output logic [XLEN-1:0]   mtvec_o,     // exception target
+  output logic [XLEN-1:0]   mtvec_irq_o, // interrupt target
   output logic [XLEN-1:0]   mepc_o,
   output logic              irq_req,    // an enabled interrupt is pending+taken
   output logic [3:0]        irq_cause   // its cause code (11 ext / 7 timer / 3 soft)
@@ -96,7 +97,9 @@ module five_sipp_esr_csr
   localparam int MPIE_BIT = 7;
   // MPP = bits [12:11]; MPRV = bit 17
 
-  assign mtvec_o = mtvec;
+  // Trap target. MODE=1 (vectored): interrupts enter at BASE + 4*cause.
+  assign mtvec_o     = {mtvec[XLEN-1:2], 2'b00};
+  assign mtvec_irq_o = {mtvec[XLEN-1:2], 2'b00} + (mtvec[0] ? {26'd0, irq_cause, 2'b00} : 32'd0);
   assign mepc_o  = mepc;
 
   // misa advertises U when User mode is configured (letter 'U' -> bit 20)
@@ -118,6 +121,8 @@ module five_sipp_esr_csr
     any_locked = 1'b0;
     for (int k = 0; k < PMP_REGIONS; k++) any_locked |= pmpcfg_r[k*8 + 7];
   end
+  wire [7:0] cfg_above = (csr_addr[3:0] == 4'd15) ? 8'd0 : pmpcfg_r[(csr_addr[3:0] + 4'd1)*8 +: 8];
+  wire       tor_above_locked = cfg_above[7] && (cfg_above[4:3] == 2'b01);
   assign pmpcfg_o  = pmpcfg_r;
   assign pmpaddr_o = pmpaddr_r;
 
@@ -129,8 +134,10 @@ module five_sipp_esr_csr
   // hoisted const part-selects (must be continuous assigns under iverilog 12)
   wire [31:0] mcycle_lo   = mcycle[31:0];
   wire [31:0] mcycle_hi   = mcycle[63:32];
-  wire [31:0] minstret_lo = minstret[31:0];
-  wire [31:0] minstret_hi = minstret[63:32];
+  // `retire` arrives one cycle after the instruction left EX: add it when reading
+  wire [63:0] minstret_now = minstret + {63'd0, retire};
+  wire [31:0] minstret_lo  = minstret_now[31:0];
+  wire [31:0] minstret_hi  = minstret_now[63:32];
 
   // ---- Zihpm: decode "does event code EV occur this cycle?" -----------------
   // Cycle counts every cycle; the others count when their retiring event fires.
@@ -221,10 +228,8 @@ module five_sipp_esr_csr
       mseccfg   <= 3'b0;
     end else begin
       mcycle <= mcycle + 1'b1;
-      // A CSR write to minstret/minstreth also suppresses the writing
-      // instruction's own increment (the written value is what is read next).
-      if (retire && !(csr_we && (csr_addr == CSR_MINSTRET || csr_addr == CSR_MINSTRETH)))
-        minstret <= minstret + 1'b1;
+      // (the core does not raise `retire` for an instruction that writes minstret)
+      minstret <= minstret_now;
 
       // ---- Zihpm: each programmable counter increments when its selected event
       //      occurs this cycle. A same-cycle software write (below) overrides.
@@ -252,7 +257,8 @@ module five_sipp_esr_csr
       end else if (csr_we) begin
         if (PMP_REGIONS > 0 && is_pmpaddr) begin
           // a locked entry is immutable unless mseccfg.RLB (ePMP)
-          if (!pmpcfg_r[csr_addr[3:0]*8 + 7] || rlb)
+          // and a locked TOR entry also locks the address below it (its lower bound)
+          if ((!pmpcfg_r[csr_addr[3:0]*8 + 7] && !tor_above_locked) || rlb)
             pmpaddr_r[csr_addr[3:0]*32 +: 32] <= csr_wdata;
         end
         else if (PMP_REGIONS > 0 && is_pmpcfg) begin
@@ -275,9 +281,9 @@ module five_sipp_esr_csr
               mstatus[12:11] <= mstatus[12:11];
           end
           CSR_MIE      : mie      <= csr_wdata;
-          CSR_MTVEC    : mtvec    <= csr_wdata;
+          CSR_MTVEC    : mtvec    <= {csr_wdata[31:2], 1'b0, csr_wdata[0]};   // MODE: 0 direct, 1 vectored
           CSR_MSCRATCH : mscratch <= csr_wdata;
-          CSR_MEPC     : mepc     <= csr_wdata;
+          CSR_MEPC     : mepc     <= {csr_wdata[31:1], 1'b0};   // IALIGN=16: bit 0 is always 0
           CSR_MCAUSE   : mcause   <= csr_wdata;
           CSR_MTVAL    : mtval    <= csr_wdata;
           // minstret is writable; the write wins over this cycle's increment

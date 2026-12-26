@@ -1,8 +1,8 @@
 // ============================================================================
 // five_sipp_esr_fpga.sv — Synthesizable FPGA SoC for 5-SIPP-ESR (RV32IMC, 5-stage).
 //
-// Board-independent minimal SoC: the core plus a unified distributed-RAM
-// (async read, $readmemh init), the reused five_sipp_esr_uart, LEDs, a minimal
+// Board-independent minimal SoC: the core plus a unified dual-port block RAM
+// (synchronous read on the rising edge, $readmemh init), the reused five_sipp_esr_uart, LEDs, a minimal
 // CLINT and a tohost sink. The JTAG Debug Module is intentionally omitted to
 // keep this bring-up template small (the debug pins are tied off).
 //
@@ -35,11 +35,25 @@ module five_sipp_esr_fpga
   (* ram_style = "block" *) reg [31:0] mem [0:MEM_WORDS-1];
   initial if (MEMFILE != "") $readmemh(MEMFILE, mem);
 
-  wire [31:0] imem_addr, imem_rdata;
+  wire [31:0] imem_rdata;
   wire [31:0] dmem_addr, dmem_wdata;
   wire        dmem_re, dmem_we;
-  wire [3:0]  dmem_be;
   logic [31:0] dmem_rdata;
+
+  // Core outputs are the address phase of a synchronous memory. The RAM takes them
+  // directly; the peripherals see them one cycle later (dmem_*), aligned with the
+  // cycle in which the core samples dmem_rdata.
+  wire [31:0] ap_iaddr, ap_addr, ap_wdata;
+  wire        ap_re, ap_we, ap_ien;
+  wire [3:0]  ap_be;
+  reg  [31:0] q_addr, q_wdata;
+  reg         q_re, q_we;
+  always_ff @(posedge clk) begin
+    q_addr <= ap_addr; q_wdata <= ap_wdata;
+    q_re   <= ap_re && !rst; q_we <= ap_we && !rst;
+  end
+  assign dmem_addr = q_addr; assign dmem_wdata = q_wdata;
+  assign dmem_re   = q_re;   assign dmem_we    = q_we;
 
   reg  [63:0] mtime, mtimecmp;
   reg         msip;
@@ -48,9 +62,9 @@ module five_sipp_esr_fpga
 
   five_sipp_esr_core u_core (
     .clk(clk), .rst(rst),
-    .imem_addr(imem_addr), .imem_rdata(imem_rdata),
-    .dmem_addr(dmem_addr), .dmem_re(dmem_re), .dmem_we(dmem_we),
-    .dmem_be(dmem_be), .dmem_wdata(dmem_wdata), .dmem_rdata(dmem_rdata),
+    .imem_addr(ap_iaddr), .imem_en(ap_ien), .imem_rdata(imem_rdata),
+    .dmem_addr(ap_addr), .dmem_re(ap_re), .dmem_we(ap_we),
+    .dmem_be(ap_be), .dmem_wdata(ap_wdata), .dmem_rdata(dmem_rdata),
     .irq_timer(irq_timer), .irq_soft(irq_soft), .irq_ext(1'b0),
     .retire_valid(), .retire_pc(), .retire_instr(),
     .retire_rd_we(), .retire_rd(), .retire_rd_val(),
@@ -60,8 +74,8 @@ module five_sipp_esr_fpga
   );
 
   reg [31:0] imem_rdata_ram;
-  always_ff @(negedge clk) begin
-    imem_rdata_ram <= mem[imem_addr[AW+1:2]];
+  always_ff @(posedge clk) begin
+    if (ap_ien) imem_rdata_ram <= mem[ap_iaddr[AW+1:2]];
   end
   assign imem_rdata = imem_rdata_ram;
 
@@ -70,19 +84,14 @@ module five_sipp_esr_fpga
   wire clint_sel = (dmem_addr[31:16] == 16'h0200);
   wire led_sel   = (dmem_addr == 32'h2000_1000);
   wire tohost_sel= (dmem_addr == 32'h2000_0000);
-  wire [AW-1:0] didx = dmem_addr[AW+1:2];
+  wire          ap_ram = (ap_addr < MEM_WORDS*4);
+  wire [AW-1:0] didx   = ap_addr[AW+1:2];
 
   reg [31:0] dmem_rdata_ram;
-  always_ff @(negedge clk) begin
-    if (in_ram) begin
-      if (dmem_we) begin
-        if (dmem_be[0]) mem[didx][7:0]   <= dmem_wdata[7:0];
-        if (dmem_be[1]) mem[didx][15:8]  <= dmem_wdata[15:8];
-        if (dmem_be[2]) mem[didx][23:16] <= dmem_wdata[23:16];
-        if (dmem_be[3]) mem[didx][31:24] <= dmem_wdata[31:24];
-      end
-      dmem_rdata_ram <= mem[didx];
-    end
+  always_ff @(posedge clk) begin
+    for (int i = 0; i < 4; i++)
+      if (ap_we && ap_ram && !rst && ap_be[i]) mem[didx][8*i +: 8] <= ap_wdata[8*i +: 8];
+    dmem_rdata_ram <= mem[didx];
   end
 
   wire [7:0] uart_rdata; wire uart_tx_irq, uart_rx_irq;

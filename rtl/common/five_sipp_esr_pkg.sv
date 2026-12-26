@@ -114,6 +114,11 @@ package five_sipp_esr_pkg;
   localparam logic [11:0] CSR_MARCHID  = 12'hF12;
   localparam logic [11:0] CSR_MHARTID  = 12'hF14;
 
+  // ALU operations evaluated in MEM by five_sipp_esr_bitmanip (deep logic)
+  function automatic logic alu_is_late(input alu_op_e op);
+    alu_is_late = (op == ALU_CLZ)   || (op == ALU_CTZ)    || (op == ALU_CPOP) ||
+                  (op == ALU_CLMUL) || (op == ALU_CLMULH) || (op == ALU_CLMULR);
+  endfunction
 endpackage : five_sipp_esr_pkg
 
 `endif
