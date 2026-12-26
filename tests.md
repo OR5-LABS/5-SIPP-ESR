@@ -84,6 +84,15 @@ Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite)
 
 All performance numbers reported below represent **measured execution values** taken from runs on the Digilent Arty A7-100T FPGA. Workloads not implemented in the repository repertoire are explicitly marked as *Not in bare-metal test repertoire*:
 
+### Current core (FPGA, Arty A7-100T, 40 MHz)
+
+| Benchmark | Flags (GCC 14.2, `rv32im_zicsr`, `ilp32`) | Score |
+| :--- | :--- | :---: |
+| **CoreMark 1.0** | `-O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | **3.600 CoreMark/MHz** (144.0 CoreMark) |
+| **Dhrystone 2.1** (500,000 runs) | `-O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | **1.678 DMIPS/MHz** (67.1 DMIPS) |
+
+Run on a block-RAM benchmark SoC that is not part of this repository. The figures in the rest of this section are for the previous core on this repository's FPGA wrapper.
+
 ### 1. Measured Industry Benchmarks (FPGA, Arty A7-100T)
 
 | Benchmark Workload | Parameters / Run Count | Total Cycles | Retired Instructions | Workload CPI | Measured Score | Status |
@@ -118,13 +127,13 @@ All performance numbers reported below represent **measured execution values** t
 | **Upper Immediate (LUI, AUIPC)** | `1.00 cyc` | `1.00 cyc` | Single-cycle decode/execute datapath | **PASS** |
 | **Conditional Branch (Fall-Through)** | `1.00 cyc` | `1.00 cyc` | Zero-bubble fall-through execution | **PASS** |
 | **Conditional Branch (Taken)** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Gshare/BTB-predicted; EX redirect plus 2-stage flush only on misprediction | **PASS** |
-| **Unconditional Jump (JAL, JALR)** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | JAL target computed in EX (BTB-predicted); JALR target computed in EX, RAS-predicted for returns, flush on misprediction | **PASS** |
+| **Unconditional Jump (JAL, JALR)** | `1.00 - 3.00 cyc` | `1.00 - 3.00 cyc` | JAL predicted in IF from the instruction; returns use the RAS; EX redirects on misprediction | **PASS** |
 | **Load Throughput (0-wait SRAM)** | `1.00 cyc` | `1.00 cyc` | Combinational data-memory read port in the core (SoC wraps registered BRAM) | **PASS** |
 | **Load-Use Data Hazard** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | One-cycle load-use interlock stall, then forwarding | **PASS** |
 | **Store Throughput** | `1.00 cyc` | `1.00 cyc` | Store issued from the MEM stage over the data-memory port; no store buffer | **PASS** |
 | **CSR Read / Write Access** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | CSR file (`five_sipp_esr_csr`) accessed in EX, Zicsr | **PASS** |
-| **Hardware Multiplier** | `1.00 - 3.00 cyc (DSP backed)` | `1.00 - 3.00 cyc` | Multi-cycle `five_sipp_esr_muldiv` unit (MUL: one latched 64-bit product cycle); front end stalls while busy | **PASS** |
-| **Hardware Divider / Remainder** | `32 - 64 cyc` | `32 - 64 cyc` | Iterative shift-subtract divider (32 steps plus sign-fixup cycle) in `five_sipp_esr_muldiv`; front end stalls while busy | **PASS** |
+| **Hardware Multiplier** | `DSP backed` | `DSP backed` | `five_sipp_esr_muldiv`; the product is taken in the multiply cycle, one cycle earlier than before | **PASS** |
+| **Hardware Divider / Remainder** | `up to 35 cyc` | `up to 35 cyc` | Iterative shift-subtract divider that skips the leading zeros of the dividend | **PASS** |
 
 ### Microarchitectural Disclosures & Pipeline Hazards
 
@@ -133,6 +142,8 @@ All performance numbers reported below represent **measured execution values** t
 ---
 
 ## 6. Physical FPGA Implementation & Resource Characterization (Digilent Arty A7-100T)
+
+> Measured before the pipeline speed-up changes; not re-measured.
 
 Synthesized and characterized with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`):
 

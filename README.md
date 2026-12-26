@@ -47,6 +47,8 @@ A compact **RV32IMACB** core written in SystemVerilog. Built around a 5-stage in
 
 ## Resource Utilization
 
+> These figures were measured before the pipeline speed-up changes and have not been re-measured.
+
 Synthesized and implemented using **AMD Vivado 2023.2** targeting the **Arty A7-100T** (`xc7a100tcsg324-1`) evaluation board.
 
 | Configuration | LUTs | BRAM | DSP |
@@ -57,12 +59,14 @@ Synthesized and implemented using **AMD Vivado 2023.2** targeting the **Arty A7-
 
 ## Benchmark Metrics
 
-Measured on FPGA  **Arty A7-100T**.
+Measured on FPGA **Arty A7-100T** at 40 MHz, using a block-RAM benchmark SoC that is not part of this repository.
 
-| Benchmark | FPGA (Arty A7-100T @ 25 MHz) |
-| :--- | :--- |
-| **CoreMark 1.0** (10 iterations) | **2.41 CoreMark/MHz** |
-| **Dhrystone 2.1** (1,000 runs) | **1.225 DMIPS/MHz** |
+| Benchmark | Score | At 40 MHz | Previous core (simulation, same flags) |
+| :--- | :---: | :---: | :---: |
+| **CoreMark 1.0** | **3.600 CoreMark/MHz** | 144.0 CoreMark | 3.464 |
+| **Dhrystone 2.1** (no inlining) | **1.678 DMIPS/MHz** | 67.1 DMIPS | 1.497 |
+
+Compiler flags are listed in tests.md. These scores are not comparable with figures from other flags or memory setups.
 
 Detailed results: **[tests.md](tests.md)**
 
