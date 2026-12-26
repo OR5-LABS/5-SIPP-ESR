@@ -1,0 +1,16 @@
+`verilator_config
+// Reviewed waivers. Each one is about unused bits or a harmless constant width, never about
+// latches, loops, undriven, multiply-driven or truncated signals (those stay errors).
+// - Bits a decoder, shifter, multiplier or trigger field deliberately ignores, and the
+//   PMP/privilege nets that have no consumer when SECURE=0.
+lint_off -rule UNUSEDSIGNAL -file "*five_sipp_esr*"
+// - Named constant kept to document the encoding.
+lint_off -rule UNUSEDPARAM  -file "*five_sipp_esr_trigger.sv"
+// - Comparison with PMP_REGIONS, which is 0 when SECURE=0.
+lint_off -rule UNSIGNED     -file "*five_sipp_esr_csr.sv"
+// - One-bit interrupt lines shifted into a 32-bit mip; 5-bit index compared with an int parameter.
+lint_off -rule WIDTHEXPAND  -file "*five_sipp_esr_csr.sv"
+// - RAS counter compared with an int parameter; 4-bit cause indexing the 32-bit medeleg.
+lint_off -rule WIDTHEXPAND  -file "*five_sipp_esr_core.sv"
+// - Only from passing the integer 1 to the one-bit SECURE parameter on the command line.
+lint_off -rule WIDTHTRUNC   -file "*five_sipp_esr_core.sv" -match "*'SECURE'*"

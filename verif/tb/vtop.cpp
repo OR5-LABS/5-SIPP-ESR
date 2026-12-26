@@ -1,5 +1,6 @@
 // vtop.cpp - ELF loader, 16 MB synchronous RAM at 0x8000_0000 and test devices.
-//   vtop <file.elf> [+trace=<file>] [+max=<cycles>] [+cov=<file>]
+//   vtop <file.elf> [+trace=<file>] [+max=<cycles>] [+cov=<file>] [+tohost=<hex address>]
+//   +tohost: a non-zero store to this address also ends the run (value 1 = pass)
 // Devices (0xC000_0000): 000 W character   008 W exit code
 //   010/014 W set/clear software interrupt   020/030 W set/clear external interrupt
 //   100/104 mtime   108/10C mtimecmp
@@ -21,6 +22,7 @@ static std::vector<uint8_t> ram(SIZE);
 static uint64_t mtime_ = 0, mtimecmp = ~0ull;
 static bool sirq = false, eirq = false, done = false;
 static int code = 0;
+static uint32_t tohost = 0;
 static uint32_t rd32(uint32_t a) { uint32_t v; a &= ~3u; if (a - BASE >= SIZE) return 0; memcpy(&v, &ram[a - BASE], 4); return v; }
 static uint32_t load(uint32_t a) {
   if ((a >> 28) != 0xC) return rd32(a);
@@ -41,6 +43,7 @@ static void store(uint32_t a, uint32_t d, uint32_t be) {
       case 0x108: mtimecmp = (mtimecmp >> 32 << 32) | v; break;
       case 0x10C: mtimecmp = (mtimecmp & 0xFFFFFFFFu) | (uint64_t)v << 32; break;
     }
+  } else if (tohost && (a & ~3u) == tohost && d) { done = true; code = d != 1;
   } else if (a - BASE < SIZE) for (int i = 0; i < 4; i++) if (be >> i & 1) ram[(a & ~3u) - BASE + i] = d >> (8 * i);
 }
 static bool load_elf(const char *fn) {
@@ -54,7 +57,7 @@ static bool load_elf(const char *fn) {
 }
 int main(int argc, char **argv) {
   const char *elf = nullptr, *tr = nullptr, *cov = nullptr; uint64_t max = 20000000;
-  for (int i = 1; i < argc; i++) { std::string s = argv[i]; if (s.rfind("+trace=", 0) == 0) tr = argv[i] + 7; else if (s.rfind("+max=", 0) == 0) max = strtoull(argv[i] + 5, 0, 0); else if (s.rfind("+cov=", 0) == 0) cov = argv[i] + 5; else elf = argv[i]; }
+  for (int i = 1; i < argc; i++) { std::string s = argv[i]; if (s.rfind("+trace=", 0) == 0) tr = argv[i] + 7; else if (s.rfind("+max=", 0) == 0) max = strtoull(argv[i] + 5, 0, 0); else if (s.rfind("+cov=", 0) == 0) cov = argv[i] + 5; else if (s.rfind("+tohost=", 0) == 0) tohost = strtoul(argv[i] + 8, 0, 16); else elf = argv[i]; }
   if (!elf || !load_elf(elf)) { fprintf(stderr, "cannot load %s\n", elf ? elf : "(no file)"); return 2; }
   FILE *tf = tr ? fopen(tr, "w") : nullptr;
   VerilatedContext ctx; Vvtop t{&ctx}; uint64_t n = 0, ins = 0;

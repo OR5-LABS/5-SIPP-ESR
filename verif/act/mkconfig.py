@@ -16,7 +16,7 @@ os.makedirs(out, exist_ok=True)
 d = yaml.safe_load(open(f"{src}/hazard3-rv32imacb-u-pmp.yaml"))
 d["name"] = name
 d["description"] = "5-SIPP-ESR " + ("SECURE=1 (M+U, 8 PMP regions)" if secure else "SECURE=0 (M only)")
-drop = {"Zbkb", "Zbkc", "Zbkx", "Zicntr", "Zihintntl", "Zihintpause"} | (set() if secure else {"U"})
+drop = {"Zbkb", "Zbkx", "Zicntr", "Zihintntl", "Zihintpause"} | (set() if secure else {"U"})
 ext = [e for e in d["implemented_extensions"] if e["name"] not in drop]
 ext += [{"name": "Zicond", "version": "= 1.0.0"}]
 d["implemented_extensions"] = ext
@@ -30,6 +30,7 @@ p.update({
     "REPORT_VA_IN_MTVAL_ON_BREAKPOINT": True,
     "TRAP_ON_UNIMPLEMENTED_CSR": False,              # unknown CSRs read as zero
     "MISALIGNED_LDST": True, "MISALIGNED_LDST_EXCEPTION_PRIORITY": "low",
+    "MISALIGNED_MAX_ATOMICITY_GRANULE_SIZE": 0, "MISALIGNED_SPLIT_STRATEGY": "custom",
     "MARCHID_IMPLEMENTED": True, "ARCH_ID_VALUE": 0x41535452,
     "MIMPID_IMPLEMENTED": False, "WFI_FINITE": True,
     "HPM_COUNTER_EN": hpm, "HPM_EVENTS": [0, 1, 2, 3, 4, 5, 6],
@@ -37,11 +38,10 @@ p.update({
     "NUM_PMP_ENTRIES": 16 if secure else 0, "NUM_USABLE_PMP_ENTRIES": 8 if secure else 0,
 })
 for i in range(3, 7): p[f"HPM_COUNTER{i}_WIDTH"] = 64
-for k in ("IMP_ID_VALUE", "COUNTINHIBIT_EN"): p.pop(k, None)
-if secure:
-    p["MCOUNTENABLE_EN"] = [False] * 32
-else:
-    for k in ("MCOUNTENABLE_EN", "MUTABLE_MISA_U", "U_MODE_ENDIANNESS", "UXLEN", "TRAP_ON_ECALL_FROM_U", "WFI_U_MODE",
+for k in ("IMP_ID_VALUE", "COUNTINHIBIT_EN", "TIME_CSR_IMPLEMENTED"): p.pop(k, None)
+p["MCOUNTENABLE_EN"] = [False] * 32                  # mcounteren reads as zero
+if not secure:
+    for k in ("MUTABLE_MISA_U", "U_MODE_ENDIANNESS", "UXLEN", "TRAP_ON_ECALL_FROM_U",
               "NUM_USABLE_PMP_ENTRIES", "PMP_GRANULARITY", "PMP_NA4_SUPPORTED", "PMP_NAPOT_SUPPORTED", "PMP_TOR_SUPPORTED"):
         p.pop(k, None)
 with open(f"{out}/{name}.yaml", "w") as f: yaml.safe_dump(d, f, sort_keys=False)
@@ -64,7 +64,7 @@ j["platform"].update({"archid": 0x41535452, "impid": 0, "wfi_is_nop": True})
 j["platform"]["reservation"].update({"reservation_set_size_exp": 2, "require_exact_reservation_addr": True,
                                      "invalidate_on_same_hart_store": True, "invalidate_on_xret": False})
 e = j["extensions"]
-for k in ("Zbkb", "Zbkc", "Zbkx", "Zicntr", "Zihintntl", "Zihintpause"): e[k]["supported"] = False
+for k in ("Zbkb", "Zbkx", "Zicntr", "Zihintntl", "Zihintpause"): e[k]["supported"] = False
 e["Zicond"]["supported"] = True
 e["U"]["supported"] = secure
 json.dump(j, open(f"{out}/sail.json", "w"), indent=1)
