@@ -9,6 +9,8 @@
 set -uo pipefail
 R=$1; W=$2; ISA=$3; SEC=${4:-0}; J=${J:-1}; D=${D:-10}; TRIG=${TRIG:-6}; L=${L:-$((D+14))}; SOLVER=${SOLVER:-boolector}; export T=${T:-1500}
 H=$(cd "$(dirname "$0")" && pwd); : "${RISCV_FORMAL:?}"; mkdir -p $W
+# one runner per work directory: a second one would replace the files under the first
+exec 9> $W/lock; flock -n 9 || { echo "$W is in use by another run"; exit 1; }
 hash=$(cd $R && find . -name '*.sv' | sort | xargs sha256sum | sha256sum | cut -c1-16)
 key="$hash $(cat $H/*.sv $H/checks.cfg | sha256sum | cut -c1-16) $ISA $SEC $D $TRIG $L $SOLVER"
 C=$RISCV_FORMAL/cores/or5_$(basename $W); mkdir -p $C

@@ -1,0 +1,47 @@
+Certification tests (riscv-arch-test ff048d2, Sail 0.17.1), 3-SIPP-ESR SECURE=1
+RTL commit 26cf3ed. Verilator 5.036.
+
+priv/Exceptions              8/8
+priv/Interrupts              21/22
+priv/PMP                     61/61
+priv/Sm                      27/29
+priv/U                       9/9
+rv32i/I                      39/39
+rv32i/M                      8/8
+rv32i/Zaamo                  9/9
+rv32i/Zalrsc                 2/2
+rv32i/Zba                    3/3
+rv32i/Zbb                    18/18
+rv32i/Zbc                    3/3
+rv32i/Zbkc                   2/2
+rv32i/Zbs                    8/8
+rv32i/Zca                    26/26
+rv32i/Zcb                    11/11
+rv32i/Zicntr                 2/2
+rv32i/Zicond                 2/2
+rv32i/Zicsr                  6/6
+rv32i/Zifencei               1/1
+rv32i/Zmmul                  4/4
+TOTAL 270/273 passed
+FAIL priv/Interrupts/Interrupts_Sm_wfi_timeout_U-00.elf
+    RVCP: Test Info: "Trap count mismatch."
+    RVCP: Expected trap signature byte count: 0x00000040
+    RVCP: Actual trap signature byte count:       0x00000000
+    RVCP: HINT: Missing traps may indicate: exception not raised when expected,
+    [VTOP] exit code=1 cycles=5959 instructions=5085
+FAIL priv/Sm/Sm_mcsr_access-00.elf
+    RVCP: Test Info: "test: 549; cg: Sm_mcsr_cg; cp: cp_mcsr_access_masked; bin: mstatus_csrrw1"
+    RVCP: Instruction: 0x30069073
+    RVCP: Register: x8
+    RVCP: Bad Value:      0x00021888
+    RVCP: Expected Value: 0x00221888
+    [VTOP] exit code=1 cycles=3887 instructions=3292
+FAIL priv/Sm/Sm_mcsr_walk-00.elf
+    RVCP: Test Info: "test: 777; cg: Sm_mcsr_cg; cp: cp_mcsrwalk_masked; bin: mstatus_set_bit_21"
+    RVCP: Instruction: 0x300027f3
+    RVCP: Register: x15
+    RVCP: Bad Value:      0x00000000
+    RVCP: Expected Value: 0x00200000
+    [VTOP] exit code=1 cycles=4178 instructions=3510
+
+All three failures are mstatus.TW, which this commit does not implement.
