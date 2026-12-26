@@ -63,6 +63,7 @@ module five_sipp_esr_csr
   input  logic              irq_soft,   // MSIP
   input  logic              irq_ext,    // MEIP
 
+  output logic              tw_o,        // mstatus.TW: WFI below M-mode is illegal
   output logic [XLEN-1:0]   mtvec_o,     // exception target
   output logic [XLEN-1:0]   mtvec_irq_o, // interrupt target
   output logic [XLEN-1:0]   mepc_o,
@@ -98,6 +99,7 @@ module five_sipp_esr_csr
   // MPP = bits [12:11]; MPRV = bit 17
 
   // Trap target. MODE=1 (vectored): interrupts enter at BASE + 4*cause.
+  assign tw_o        = mstatus[21];
   assign mtvec_o     = {mtvec[XLEN-1:2], 2'b00};
   assign mtvec_irq_o = {mtvec[XLEN-1:2], 2'b00} + (mtvec[0] ? {26'd0, irq_cause, 2'b00} : 32'd0);
   assign mepc_o  = mepc;
@@ -283,7 +285,7 @@ module five_sipp_esr_csr
         else unique case (csr_addr)
           CSR_MSTATUS  : begin
             // Implemented fields only (no S-mode, no FP): the others read 0.
-            mstatus <= csr_wdata & (U_MODE ? 32'h0002_1888 : 32'h0000_1888);
+            mstatus <= csr_wdata & (U_MODE ? 32'h0022_1888 : 32'h0000_1888);
             // MPP WARL: an unimplemented mode (S=01, reserved=10) keeps the old value
             if (csr_wdata[12:11] == 2'b01 || csr_wdata[12:11] == 2'b10)
               mstatus[12:11] <= mstatus[12:11];

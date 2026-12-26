@@ -722,7 +722,10 @@ module five_sipp_esr_core
   wire priv_low        = SECURE && (cur_priv != 2'b11);
   wire csr_priv_fault  = priv_low && idex_is_csr && (idex_csr_addr[9:8] != 2'b00);
   wire mret_priv_fault = priv_low && idex_is_mret;
-  wire priv_fault      = csr_priv_fault | mret_priv_fault;
+  //  - WFI when mstatus.TW is set
+  wire mstatus_tw;
+  wire wfi_priv_fault  = priv_low && mstatus_tw && (idex_instr == 32'h10500073);
+  wire priv_fault      = csr_priv_fault | mret_priv_fault | wfi_priv_fault;
   // RV32 'N' URET recognised in EX (the shared decoder doesn't know it).
   wire is_uret         = SECURE && (idex_instr == 32'h00200073);
 
@@ -968,7 +971,7 @@ module five_sipp_esr_core
     .ev_load(ev_load), .ev_store(ev_store),
     .irq_timer(irq_timer), .irq_soft(irq_soft), .irq_ext(irq_ext),
     .irq_req(irq_req), .irq_cause(irq_cause),
-    .mtvec_o(mtvec_w), .mtvec_irq_o(mtvec_irq_w), .mepc_o(mepc_w)
+    .tw_o(mstatus_tw), .mtvec_o(mtvec_w), .mtvec_irq_o(mtvec_irq_w), .mepc_o(mepc_w)
   );
 
   // ---- SECURE overlay (Block C): N architectural state write/trap/URET -------
