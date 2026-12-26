@@ -60,7 +60,9 @@ m = j["memory"]
 m["pmp"].update({"count": 16 if secure else 0, "usable_count": 8 if secure else 0})
 m["misaligned"]["exceptions"]["load_store"] = {"None": None}
 m["regions"][1]["attributes"]["misaligned_exceptions"]["load_store"] = {"None": None}
-j["platform"].update({"archid": 0x41535452, "impid": 0, "wfi_is_nop": True})
+# WFI completes at once when legal. With mstatus.TW=1 it traps in U-mode at once: a zero time
+# limit, which the privileged spec allows. "wfi_is_nop" would model a core that never times out.
+j["platform"].update({"archid": 0x41535452, "impid": 0, "wfi_is_nop": not secure})
 j["platform"]["reservation"].update({"reservation_set_size_exp": 2, "require_exact_reservation_addr": True,
                                      "invalidate_on_same_hart_store": True, "invalidate_on_xret": False})
 e = j["extensions"]
