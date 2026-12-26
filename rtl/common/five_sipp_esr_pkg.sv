@@ -117,7 +117,8 @@ package five_sipp_esr_pkg;
   // ALU operations evaluated in MEM by five_sipp_esr_bitmanip (deep logic)
   function automatic logic alu_is_late(input alu_op_e op);
     alu_is_late = (op == ALU_CLZ)   || (op == ALU_CTZ)    || (op == ALU_CPOP) ||
-                  (op == ALU_CLMUL) || (op == ALU_CLMULH) || (op == ALU_CLMULR);
+                  (op == ALU_CLMUL) || (op == ALU_CLMULH) || (op == ALU_CLMULR) ||
+                  (op == ALU_MIN)   || (op == ALU_MINU)   || (op == ALU_MAX) || (op == ALU_MAXU);
   endfunction
 endpackage : five_sipp_esr_pkg
 

@@ -73,7 +73,7 @@ module tb_five_sipp_esr_priv;
     end
   end
 
-  five_sipp_esr_core #(.SECURE(1'b1)) u_core (
+  five_sipp_esr_core #(.SECURE(1'b1), .USER_TRAPS(1'b1)) u_core (
     .clk(clk), .rst(rst),
     .imem_addr(core_iaddr), .imem_en(core_ien), .imem_rdata(imem_rdata),
     .dmem_addr(core_daddr), .dmem_re(core_dre), .dmem_we(core_dwe),

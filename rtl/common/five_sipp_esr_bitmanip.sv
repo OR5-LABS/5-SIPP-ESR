@@ -1,5 +1,5 @@
 // ============================================================================
-// five_sipp_esr_bitmanip.sv — bit counting and carry-less multiply.
+// five_sipp_esr_bitmanip.sv — bit counting, min/max and carry-less multiply.
 // Kept out of the EX-stage ALU because of their depth: the core evaluates them in
 // MEM, on registered operands. A dependent instruction waits one cycle, as for a load.
 // ============================================================================
@@ -40,12 +40,18 @@ module five_sipp_esr_bitmanip
   endfunction
   wire [63:0] clp = clmul_full(a, b);
 
+  // min/max: signed order = unsigned order with the sign bits inverted
+  wire        sgn    = (op == ALU_MIN) || (op == ALU_MAX);
+  wire        lt     = ({a[31] ^ sgn, a[30:0]} < {b[31] ^ sgn, b[30:0]});
+  wire        pick_a = lt ^ ((op == ALU_MAX) || (op == ALU_MAXU));
+
   always_comb unique case (op)
     ALU_CLZ:    y = {26'd0, clz32(a)};
     ALU_CTZ:    y = {26'd0, ctz32(a)};
     ALU_CPOP:   y = {26'd0, cpop32(a)};
     ALU_CLMULH: y = clp[63:32];   // bit 63 is always 0
     ALU_CLMULR: y = clp[62:31];
+    ALU_MIN, ALU_MAX, ALU_MINU, ALU_MAXU: y = pick_a ? a : b;
     default:    y = clp[31:0];    // CLMUL
   endcase
 endmodule

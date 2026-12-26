@@ -17,6 +17,9 @@ module five_sipp_esr_core
   import five_sipp_esr_pkg::*;
 #(
   parameter logic [XLEN-1:0] RESET_PC = 32'h0000_0000,
+  // User-level traps (medeleg to U-mode, URET, u* CSRs): the withdrawn "N" extension, not
+  // part of the ratified ISA. Off by default, so that a SECURE core follows the standard.
+  parameter bit              USER_TRAPS = 1'b0,
   // Dynamic branch prediction (gshare BHT + BTB). Default ON — verified
   // ISA-correct (golden co-sim MATCH
   // (142 retires). The predictor is
@@ -99,6 +102,8 @@ module five_sipp_esr_core
   output logic [XLEN-1:0]   rvfi_mem_wdata
 `endif
 );
+
+  localparam bit USERTRAPS = SECURE && USER_TRAPS;
 
   // ==========================================================================
   // Pipeline registers
@@ -466,7 +471,7 @@ module five_sipp_esr_core
   // URET = 0x00200073 (funct12=0x002, funct3=0). The shared decoder flags it
   // illegal (it only knows MRET); when SECURE the local N overlay in EX owns it,
   // so it must NOT be flagged illegal here. Non-SECURE => stays illegal.
-  wire        is_uret_id  = SECURE && (ifid_instr == 32'h00200073);
+  wire        is_uret_id  = USERTRAPS && (ifid_instr == 32'h00200073);
   // a valid AMO (or, when SECURE, a URET) is not illegal even though the shared
   // base decoder flags it so.
   wire        illegal_eff = d_illegal && !amo_valid && !is_uret_id;
@@ -538,9 +543,9 @@ module five_sipp_esr_core
       12'h7A0, 12'h7A1, 12'h7A2, 12'h7A4:    csr_exists = 1'b1;          // triggers
       12'b1011_?00?_????:                    csr_exists = (a[4:0] >= 5'd3);   // mhpmcounter(h) 3..31
       12'b0011_001?_????:                    csr_exists = (a[4:0] >= 5'd3);   // mhpmevent 3..31
-      12'h306, 12'h30A, 12'h31A, 12'h747, 12'h757,                       // mcounteren menvcfg(h) mseccfg(h)
       12'h302, 12'h000, 12'h004, 12'h005,                                // medeleg, user-trap CSRs
-      12'h040, 12'h041, 12'h042, 12'h043, 12'h044,
+      12'h040, 12'h041, 12'h042, 12'h043, 12'h044: csr_exists = USERTRAPS;
+      12'h306, 12'h30A, 12'h31A, 12'h747, 12'h757,                       // mcounteren menvcfg(h) mseccfg(h)
       12'b0011_1010_00??, 12'b0011_1011_????: csr_exists = SECURE;       // pmpcfg0..3, pmpaddr0..15
       default:                               csr_exists = 1'b0;
     endcase
@@ -727,7 +732,7 @@ module five_sipp_esr_core
   wire wfi_priv_fault  = priv_low && mstatus_tw && (idex_instr == 32'h10500073);
   wire priv_fault      = csr_priv_fault | mret_priv_fault | wfi_priv_fault;
   // RV32 'N' URET recognised in EX (the shared decoder doesn't know it).
-  wire is_uret         = SECURE && (idex_instr == 32'h00200073);
+  wire is_uret         = USERTRAPS && (idex_instr == 32'h00200073);
 
   // Data-access view for the PMP check. Atomics (A) access memory too: LR.W is
   // checked as a load, SC.W and AMO<op>.W as stores (a store/AMO access fault,
@@ -788,7 +793,7 @@ module five_sipp_esr_core
   // trap/return semantics live entirely here, layered over it. A delegated trap
   // keeps priv=U, so the shared CSR's M-mode trap machinery is simply suppressed
   // (deleg gates its trap_set). See Block B (write/trap/URET) near the CSR.
-  localparam bit USERTRAPS = SECURE;
+
   localparam logic [11:0] CSR_USTATUS  = 12'h000;
   localparam logic [11:0] CSR_UIE      = 12'h004;
   localparam logic [11:0] CSR_UTVEC    = 12'h005;

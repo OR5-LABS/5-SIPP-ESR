@@ -3,7 +3,7 @@
 //
 // One adder/subtractor (also comparisons and shNadd), one right shifter (left shifts
 // and rotates run through it bit-reversed) and one logic unit, selected by an AND-OR
-// multiplexer. CLZ/CTZ/CPOP/CLMUL* are in five_sipp_esr_bitmanip.sv.
+// multiplexer. CLZ/CTZ/CPOP/MIN*/MAX*/CLMUL* are in five_sipp_esr_bitmanip.sv.
 // ============================================================================
 `include "five_sipp_esr_pkg.sv"
 
@@ -20,8 +20,8 @@ module five_sipp_esr_alu
   endfunction
 
   // ---- adder ---------------------------------------------------------------
-  wire is_cmp_s = (op == ALU_SLT) || (op == ALU_MIN)  || (op == ALU_MAX);
-  wire is_cmp_u = (op == ALU_SLTU)|| (op == ALU_MINU) || (op == ALU_MAXU);
+  wire is_cmp_s = (op == ALU_SLT);
+  wire is_cmp_u = (op == ALU_SLTU);
   wire sub      = (op == ALU_SUB) || is_cmp_s || is_cmp_u;
   wire [31:0] add_a = (op == ALU_SH1ADD) ? {a[30:0], 1'b0} : (op == ALU_SH2ADD) ? {a[29:0], 2'b0} :
                       (op == ALU_SH3ADD) ? {a[28:0], 3'b0} : a;
@@ -43,7 +43,6 @@ module five_sipp_esr_alu
   wire        binv  = (op == ALU_ANDN) || (op == ALU_ORN) || (op == ALU_XNOR);
   wire [31:0] bl    = b ^ {32{binv}};
   wire [31:0] bitm  = 32'd1 << sh;
-  wire        pick_a = lt ^ ((op == ALU_MAX) || (op == ALU_MAXU));
 
   logic [31:0] misc;
   always_comb unique case (op)
@@ -69,7 +68,5 @@ module five_sipp_esr_alu
                (op == ALU_SH2ADD) || (op == ALU_SH3ADD);
   wire s_sh  = left || rot || (op == ALU_SRL) || (op == ALU_SRA);
   wire s_slt = (op == ALU_SLT) || (op == ALU_SLTU);
-  wire s_mm  = (op == ALU_MIN) || (op == ALU_MINU) || (op == ALU_MAX) || (op == ALU_MAXU);
-  assign y = ({32{s_add}} & sum[31:0]) | ({32{s_sh}} & shout) | {31'd0, s_slt & lt} |
-             ({32{s_mm}} & (pick_a ? a : b)) | misc;
+  assign y = ({32{s_add}} & sum[31:0]) | ({32{s_sh}} & shout) | {31'd0, s_slt & lt} | misc;
 endmodule
