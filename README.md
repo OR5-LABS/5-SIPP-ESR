@@ -65,9 +65,9 @@ Measured on the **Arty A7-100T** at 95 MHz (RTL commit `3aa57f9`), code and data
 | Benchmark | Score | At 95 MHz | Previous version, at 40 MHz |
 | :--- | :---: | :---: | :---: |
 | **CoreMark 1.0** (4,750 iterations, 13.9 s) | **3.590 CoreMark/MHz** | 341.1 CoreMark | 3.600 (144.0) |
-| **Dhrystone 2.1** (no inlining) | board run pending | | 1.678 (67.1 DMIPS) |
+| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.704 DMIPS/MHz** | 161.9 DMIPS | 1.678 (67.1 DMIPS) |
 
-The CoreMark sources are the unmodified EEMBC files. Board output: [coremark_95MHz.uart.txt](fpga/arty_bench/results/coremark_95MHz.uart.txt). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). Compiler flags are in tests.md; scores built with other flags or memory systems are not directly comparable.
+The CoreMark sources are the unmodified EEMBC files. Board output: [CoreMark](fpga/arty_bench/results/coremark_95MHz.uart.txt), [Dhrystone](fpga/arty_bench/results/dhrystone_95MHz.uart.txt). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). Compiler flags are in tests.md; scores built with other flags or memory systems are not directly comparable.
 
 Detailed results: **[tests.md](tests.md)**
 

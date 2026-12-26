@@ -89,7 +89,7 @@ All performance numbers reported below represent **measured execution values** t
 | Benchmark | Flags (GCC 14.2, `rv32im_zicsr`, `ilp32`) | Score |
 | :--- | :--- | :---: |
 | **CoreMark 1.0** | `-O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | **3.590 CoreMark/MHz** (341.1 CoreMark) |
-| **Dhrystone 2.1** (500,000 runs) | `-O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | board run pending (previous version at 40 MHz: 1.678 DMIPS/MHz) |
+| **Dhrystone 2.1** (500,000 runs) | `-O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | **1.704 DMIPS/MHz** (161.9 DMIPS) |
 
 Benchmark SoC, firmware sources and board logs: `fpga/arty_bench/`. The previous version scored 3.600 CoreMark/MHz at 40 MHz (144.0 CoreMark).
 
