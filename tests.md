@@ -91,23 +91,9 @@ All performance numbers reported below represent **measured execution values** t
 | **CoreMark 1.0** | `-O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | **3.600 CoreMark/MHz** (144.0 CoreMark) |
 | **Dhrystone 2.1** (500,000 runs) | `-O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | **1.678 DMIPS/MHz** (67.1 DMIPS) |
 
-Run on a block-RAM benchmark SoC that is not part of this repository. The figures in the rest of this section are for the previous core on this repository's FPGA wrapper.
+Run on a block-RAM benchmark SoC that is not part of this repository.
 
-### 1. Measured Industry Benchmarks (FPGA, Arty A7-100T)
-
-| Benchmark Workload | Parameters / Run Count | Total Cycles | Retired Instructions | Workload CPI | Measured Score | Status |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **CoreMark 1.0** | 10 iterations (`seed: 0xe9f5`) | 4,143,157 | 3,147,299 | 1.316 | **2.41 CoreMark/MHz** (CRC: `0xfcaf`) | **PASS** |
-| **Dhrystone 2.1** | 1,000 runs | 464,072 | 330,038 | 1.406 | **1.225 DMIPS/MHz** (61.321 DMIPS) | **PASS** |
-
-### Measured on FPGA
-
-| Benchmark | FPGA (Arty A7-100T @ 25 MHz) |
-| :--- | :--- |
-| **CoreMark 1.0** (10 iterations) | **2.41 CoreMark/MHz** (414,315 cycles/iter, CPI = 1.316, CRC validated) |
-| **Dhrystone 2.1** (1,000 runs) | **1.225 DMIPS/MHz** (464.1 cycles/run, CPI = 1.406, 107,741 Dhrystones/sec) |
-
-### 2. Workload Scope & Repertoire Disclosures
+### 1. Workload Scope & Repertoire Disclosures
 
 | Workload Domain | Candidate Benchmark | Status in Repository Repertoire | Architectural Context |
 | :--- | :--- | :---: | :--- |
