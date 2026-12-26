@@ -22,11 +22,11 @@ A compact **RV32IMACB** core written in SystemVerilog. Built around a 5-stage in
 | :--- | :--- |
 | **ISA** | `RV32IMACB_Zicsr_Zbc` |
 | **Microarchitecture** | 5-stage in-order pipeline (`IF` → `ID` → `EX` → `MEM` → `WB`) with full forwarding |
-| **Branch Prediction** | 256-entry gshare + 64-entry BTB + RAS |
+| **Branch Prediction** | 256-entry gshare + 128-entry BTB + 8-entry RAS |
 | **Privilege Modes** | Machine (M); optional User (U) in `SECURE` configuration |
 | **Security & Memory Protection** | 8-region PMP + Smepmp (`mseccfg`: MML, MMWP, RLB) |
-| **Reliability** | SECDED (39, 32) ECC-protected register file module |
-| **Bus Interfaces** | Native memory port + AXI4-Lite master bridge |
+| **Reliability** | SECDED (39, 32) register file as a separate, unit-tested module; **the core does not use it yet** |
+| **Bus Interfaces** | Synchronous-read memory ports (address one cycle before data, no wait states). The AXI4-Lite bridge is a standalone module: the core has no wait input, so it cannot be connected yet |
 | **Debug & Triggers** | RISC-V External Debug via JTAG (debug spec 0.13, DTM + DM) + `Sdtrig` |
 | **Target FPGA** | Digilent Arty A7-100T |
 
@@ -36,7 +36,7 @@ A compact **RV32IMACB** core written in SystemVerilog. Built around a 5-stage in
 
 - **5-Stage Pipelined Execution:** Single-issue `IF → ID → EX → MEM → WB` execution with full operand forwarding and hazard detection
 - **Full Standard Extension Coverage:** Complete support for `I`, `M`, `A`, `C`, `B` (`Zba`/`Zbb`/`Zbs`), `Zbc`, and `Zicsr`
-- **Dynamic Branch Prediction:** 256-entry gshare pattern history table, 64-entry BTB, and hardware RAS
+- **Dynamic Branch Prediction:** 256-entry gshare pattern history table, 128-entry BTB, and 8-entry return address stack
 - **Two-Tier Trust Model (`SECURE` Build):** Optional `SECURE` build adds User privilege mode, an 8-region Physical Memory Protection (PMP) unit with **Smepmp** (`MML`, `MMWP`, `RLB`), and user-level trap delegation
 - **Hardware-Resolved Misalignment:** Unaligned loads and stores are handled natively in hardware
 - **RISC-V External Debug & Triggers:** JTAG DTM + Debug Module (0.13 spec) and `Sdtrig` (`mcontrol6`) execution breakpoints and data watchpoints
@@ -47,26 +47,27 @@ A compact **RV32IMACB** core written in SystemVerilog. Built around a 5-stage in
 
 ## Resource Utilization
 
-> These figures were measured before the pipeline speed-up changes and have not been re-measured.
+Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-1`, slowest speed grade) at 95 MHz, timing met (WNS +0.365 ns, WHS +0.100 ns).
 
-Synthesized and implemented using **AMD Vivado 2023.2** targeting the **Arty A7-100T** (`xc7a100tcsg324-1`) evaluation board.
+| Configuration | LUTs | Registers | BRAM | DSP |
+| :--- | :---: | :---: | :---: | :---: |
+| **Core, default** (`RV32IMACB`, M-mode) | 5,286 | 1,977 | 0 | 4 |
+| Whole benchmark design (core, 96 KB RAM, UART) | 5,347 | 2,112 | 24 | 4 |
 
-| Configuration | LUTs | BRAM | DSP |
-| :--- | :---: | :---: | :---: |
-| **Default** (`RV32IMACB`, M-mode) | 6,842 | 0 | 12 |
+The `SECURE` configuration has not been implemented on the FPGA yet. Report: [implementation_95MHz.txt](fpga/arty_bench/results/implementation_95MHz.txt).
 
 ---
 
 ## Benchmark Metrics
 
-Measured on FPGA **Arty A7-100T** at 40 MHz, using a block-RAM benchmark SoC that is not part of this repository.
+Measured on the **Arty A7-100T** at 95 MHz (RTL commit `3aa57f9`), code and data in on-chip block RAM, GCC 14.2.0, `rv32im_zicsr`.
 
-| Benchmark | Score | At 40 MHz | Previous core (simulation, same flags) |
+| Benchmark | Score | At 95 MHz | Previous version, at 40 MHz |
 | :--- | :---: | :---: | :---: |
-| **CoreMark 1.0** | **3.600 CoreMark/MHz** | 144.0 CoreMark | 3.464 |
-| **Dhrystone 2.1** (no inlining) | **1.678 DMIPS/MHz** | 67.1 DMIPS | 1.497 |
+| **CoreMark 1.0** (4,750 iterations, 13.9 s) | **3.590 CoreMark/MHz** | 341.1 CoreMark | 3.600 (144.0) |
+| **Dhrystone 2.1** (no inlining) | board run pending | | 1.678 (67.1 DMIPS) |
 
-Compiler flags are listed in tests.md. These scores are not comparable with figures from other flags or memory setups.
+The CoreMark sources are the unmodified EEMBC files. Board output: [coremark_95MHz.uart.txt](fpga/arty_bench/results/coremark_95MHz.uart.txt). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). Compiler flags are in tests.md; scores built with other flags or memory systems are not directly comparable.
 
 Detailed results: **[tests.md](tests.md)**
 

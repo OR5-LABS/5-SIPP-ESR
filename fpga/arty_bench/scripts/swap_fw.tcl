@@ -16,6 +16,7 @@ foreach c $cells {
   if {$w * $depth != 32768 || ![string is integer -strict $w]} { puts "ERROR: unexpected layout $c w=$w depth=$depth"; exit 1 }
   incr bits [expr {$w * $depth}]
   set per [expr {256 / $w}]
+  set init {}
   for {set i 0} {$i < 128} {incr i} {
     set v 0
     for {set k 0} {$k < $per} {incr k} {
@@ -23,8 +24,9 @@ foreach c $cells {
       set word [expr {$a < $nw ? "0x[lindex $words $a]" : 0}]
       set v [expr {$v | ((($word >> $sb) & ((1 << $w) - 1)) << ($k * $w))}]
     }
-    set_property [format INIT_%02X $i] [format 256'h%064llX $v] $c
+    lappend init [format INIT_%02X $i] [format 256'h%064llX $v]
   }
+  set_property -dict $init $c      ;# one call per RAM: single INIT writes are very slow
 }
 if {$bits != 32 * 16384} { puts "ERROR: covered $bits bits, expected [expr {32*16384}]"; exit 1 }
 puts "RESULT swapped firmware in [llength $cells] RAMs, WNS=[get_property SLACK [get_timing_paths -max_paths 1 -setup]]"
