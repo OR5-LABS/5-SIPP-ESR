@@ -28,7 +28,7 @@ hpm = [3 <= i <= 6 for i in range(32)]
 p.update({
     "MTVAL_WIDTH": 32,
     "REPORT_VA_IN_MTVAL_ON_BREAKPOINT": True,
-    "TRAP_ON_UNIMPLEMENTED_CSR": False,              # unknown CSRs read as zero
+    "TRAP_ON_UNIMPLEMENTED_CSR": True,
     "MISALIGNED_LDST": True, "MISALIGNED_LDST_EXCEPTION_PRIORITY": "low",
     "MISALIGNED_MAX_ATOMICITY_GRANULE_SIZE": 0, "MISALIGNED_SPLIT_STRATEGY": "custom",
     "MARCHID_IMPLEMENTED": True, "ARCH_ID_VALUE": 0x41535452,
