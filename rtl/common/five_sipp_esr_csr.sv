@@ -159,11 +159,12 @@ module five_sipp_esr_csr
   // ---- interrupts ----------------------------------------------------------
   // mip is read-only here, driven by the pending lines (MEIP/MTIP/MSIP).
   wire [31:0] mip = (irq_ext   << 11) | (irq_timer << 7) | (irq_soft << 3);
-  wire        glob_ie = mstatus[MIE_BIT];
-  // priority: external > timer > software
-  assign irq_req   = glob_ie & ( (mip[11] & mie[11]) | (mip[7] & mie[7]) | (mip[3] & mie[3]) );
+  // Below M-mode, machine interrupts are always enabled, whatever mstatus.MIE says.
+  wire        glob_ie = mstatus[MIE_BIT] | (U_MODE && (priv != 2'b11));
+  // priority (privileged spec): external > software > timer
+  assign irq_req   = glob_ie & ( (mip[11] & mie[11]) | (mip[3] & mie[3]) | (mip[7] & mie[7]) );
   assign irq_cause = (mip[11] & mie[11]) ? 4'd11 :
-                     (mip[7]  & mie[7])  ? 4'd7  : 4'd3;
+                     (mip[3]  & mie[3])  ? 4'd3  : 4'd7;
 
   // ---- read ----------------------------------------------------------------
   always_comb begin
@@ -268,7 +269,10 @@ module five_sipp_esr_csr
           for (jb = 0; jb < 4; jb = jb + 1)
             if ((!pmpcfg_r[(csr_addr[1:0]*4 + jb)*8 + 7] || rlb) &&   // per-entry lock
                 !(mseccfg[0] && !rlb && mml_blocked(csr_wdata[jb*8 +: 8])))
-              pmpcfg_r[(csr_addr[1:0]*4 + jb)*8 +: 8] <= csr_wdata[jb*8 +: 8];
+              // bits 6:5 are reserved; R=0,W=1 is reserved unless MML gives it a meaning
+              pmpcfg_r[(csr_addr[1:0]*4 + jb)*8 +: 8] <=
+                {csr_wdata[jb*8+7], 2'b00, csr_wdata[jb*8+2 +: 3],
+                 csr_wdata[jb*8+1] & (csr_wdata[jb*8] | mseccfg[0]), csr_wdata[jb*8]};
         end
         else if (PMP_REGIONS > 0 && csr_addr == 12'h747) begin    // mseccfg
           mseccfg[0] <= mseccfg[0] | csr_wdata[0];   // MML  sticky
@@ -278,18 +282,21 @@ module five_sipp_esr_csr
         end
         else unique case (csr_addr)
           CSR_MSTATUS  : begin
-            mstatus <= csr_wdata;
+            // Implemented fields only (no S-mode, no FP): the others read 0.
+            mstatus <= csr_wdata & (U_MODE ? 32'h0002_1888 : 32'h0000_1888);
             // MPP WARL: an unimplemented mode (S=01, reserved=10) keeps the old value
             if (csr_wdata[12:11] == 2'b01 || csr_wdata[12:11] == 2'b10)
               mstatus[12:11] <= mstatus[12:11];
           end
-          CSR_MIE      : mie      <= csr_wdata;
+          CSR_MIE      : mie      <= csr_wdata & 32'h0000_0888;   // MEIE, MTIE, MSIE
           CSR_MTVEC    : mtvec    <= {csr_wdata[31:2], 1'b0, csr_wdata[0]};   // MODE: 0 direct, 1 vectored
           CSR_MSCRATCH : mscratch <= csr_wdata;
           CSR_MEPC     : mepc     <= {csr_wdata[31:1], 1'b0};   // IALIGN=16: bit 0 is always 0
           CSR_MCAUSE   : mcause   <= csr_wdata;
           CSR_MTVAL    : mtval    <= csr_wdata;
           // minstret is writable; the write wins over this cycle's increment
+          CSR_MCYCLE   : mcycle   <= {mcycle[63:32], csr_wdata};
+          CSR_MCYCLEH  : mcycle   <= {csr_wdata, mcycle[31:0]};
           CSR_MINSTRET : minstret[31:0]  <= csr_wdata;
           CSR_MINSTRETH: minstret[63:32] <= csr_wdata;
           // Zihpm programmable counters + event selectors (writable)

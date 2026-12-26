@@ -173,6 +173,7 @@ module five_sipp_esr_core
   logic [31:0] ifid_raw, idex_raw, exmem_raw, memwb_raw;
   logic [1:0]  exmem_mode, memwb_mode;
   logic        memwb_amo_wr;
+  logic        idex_u2, exmem_u2, memwb_u2;   // rs2 is really read (same test as the hazard logic)
 `endif
 
   // ==========================================================================
@@ -523,6 +524,28 @@ module five_sipp_esr_core
     end
   end
 
+  // ---- CSR address check (decided in ID) -------------------------------------
+  // An access to a CSR this core does not have is an illegal instruction. Registers the
+  // privileged spec requires but which have no function here read 0 (mstatush, mimpid,
+  // mconfigptr, mhpmcounter/mhpmevent 7..31; with U-mode mcounteren, menvcfg, mseccfgh).
+  // dcsr/dpc/dscratch exist in Debug Mode only, which does not execute instructions.
+  function automatic logic csr_exists(input logic [11:0] a);
+    casez (a)      // first match wins (the ranges below include some of these)
+      12'h300, 12'h301, 12'h304, 12'h305, 12'h310,                       // mstatus misa mie mtvec mstatush
+      12'h340, 12'h341, 12'h342, 12'h343, 12'h344,                       // mscratch mepc mcause mtval mip
+      12'hB00, 12'hB02, 12'hB80, 12'hB82,                                // mcycle(h) minstret(h)
+      12'hF11, 12'hF12, 12'hF13, 12'hF14, 12'hF15,                       // identification
+      12'h7A0, 12'h7A1, 12'h7A2, 12'h7A4:    csr_exists = 1'b1;          // triggers
+      12'b1011_?00?_????:                    csr_exists = (a[4:0] >= 5'd3);   // mhpmcounter(h) 3..31
+      12'b0011_001?_????:                    csr_exists = (a[4:0] >= 5'd3);   // mhpmevent 3..31
+      12'h306, 12'h30A, 12'h31A, 12'h747, 12'h757,                       // mcounteren menvcfg(h) mseccfg(h)
+      12'h302, 12'h000, 12'h004, 12'h005,                                // medeleg, user-trap CSRs
+      12'h040, 12'h041, 12'h042, 12'h043, 12'h044,
+      12'b0011_1010_00??, 12'b0011_1011_????: csr_exists = SECURE;       // pmpcfg0..3, pmpaddr0..15
+      default:                               csr_exists = 1'b0;
+    endcase
+  endfunction
+
   // ---- forwarding selects, decided in ID so EX starts from a registered mux ---
   // 01: producer is in EX now (its result is in EX/MEM next cycle)
   // 10: producer is in MEM now (its result is in MEM/WB next cycle)
@@ -560,6 +583,7 @@ module five_sipp_esr_core
       idex_instr        <= ifid_instr;
 `ifdef RISCV_FORMAL
       idex_raw          <= ifid_raw;
+      idex_u2           <= d_uses_rs2 || is_amo;
 `endif
       idex_imm          <= amo_valid ? 32'd0 : id_imm;   // AMO address = rs1
       idex_rdata1       <= rf_rdata1;
@@ -597,7 +621,7 @@ module five_sipp_esr_core
       idex_is_ecall     <= d_is_ecall;
       idex_is_ebreak    <= d_is_ebreak;
       idex_is_mret      <= d_is_mret;
-      idex_illegal      <= illegal_eff;   // a valid AMO is not illegal
+      idex_illegal      <= illegal_eff || (d_is_csr && !csr_exists(sys_imm12));   // a valid AMO is not illegal
     end
   end
 
@@ -689,6 +713,7 @@ module five_sipp_esr_core
   wire [127:0] pmpcfg_w;
   wire [511:0] pmpaddr_w;
   wire acc_fetch_fault, acc_load_fault, acc_store_fault;
+  wire [XLEN-1:0] fault_pc, fault_addr;
   // Privileged-operation faults from U-mode (all illegal-instruction traps):
   //  - access to a CSR above User level (address bits [9:8] != 00: Supervisor,
   //    Hypervisor or Machine)
@@ -716,13 +741,13 @@ module five_sipp_esr_core
                                                   (idex_mem_width == 2'd1) ? 3'd1 : 3'd0);
     wire       ls_span  = (idex_mem_re || idex_mem_we) && ls_last[2];
     wire       if_span  = idex_pc[1] && !idex_comp;
-    logic      pmp_b2, ff_q, df_q;               // second lookup, result of the first
+    logic      pmp_b2, ff_q, df_q, ls_span_q;               // second lookup, result of the first
     logic [XLEN-1:2] ls_next, if_next;
     always_ff @(posedge clk) begin
       if (rst) pmp_b2 <= 1'b0;
       else     pmp_b2 <= pmp_stall ? 1'b1 : (ex_freeze && pmp_b2);
       if (pmp_stall) begin
-        ff_q <= pmp_fetch_fault; df_q <= pmp_data_fault;
+        ff_q <= pmp_fetch_fault; df_q <= pmp_data_fault; ls_span_q <= ls_span;
         ls_next <= ls_span ? ls_addr[XLEN-1:2] + 30'd1 : ls_addr[XLEN-1:2];
         if_next <= if_span ? idex_pc[XLEN-1:2] + 30'd1 : idex_pc[XLEN-1:2];
       end
@@ -740,11 +765,15 @@ module five_sipp_esr_core
       .addr(ls_chk), .priv_m(data_m), .mmwp(mmwp_w), .mml(mml_w),
       .do_r(ls_rd), .do_w(ls_wr), .do_x(1'b0), .fault(pmp_data_fault)
     );
+    assign fault_pc   = (pmp_b2 && !ff_q && if_span) ? {if_next, 2'b00} : idex_pc;
+    assign fault_addr = (pmp_b2 && !df_q && ls_span_q) ? {ls_next, 2'b00} : ls_addr;
     assign acc_fetch_fault = ex_v && (pmp_fetch_fault || (pmp_b2 && ff_q));
     assign acc_load_fault  = ex_v && ls_rd && (pmp_data_fault || (pmp_b2 && df_q));
     assign acc_store_fault = ex_v && ls_wr && (pmp_data_fault || (pmp_b2 && df_q));
   end else begin : g_nopmp
     assign pmp_stall       = 1'b0;
+    assign fault_pc        = idex_pc;
+    assign fault_addr      = ls_addr;
     assign acc_fetch_fault = 1'b0;
     assign acc_load_fault  = 1'b0;
     assign acc_store_fault = 1'b0;
@@ -807,6 +836,7 @@ module five_sipp_esr_core
                                                   : (idex_rs1 == 5'd0)));
   wire         csr_ro_fault = csr_wr_try && (idex_csr_addr[11:10] == 2'b11);
   wire         illegal_all = idex_illegal | priv_fault | csr_ro_fault;
+  wire         amo_misaligned = idex_is_amo && (fwd_rs1[1:0] != 2'b00);
   logic        arch_trap;
   logic [3:0]  arch_cause;
   // Priority (RISC-V): instruction access-fault > illegal > ecall (priv-aware)
@@ -819,6 +849,7 @@ module five_sipp_esr_core
       else if (illegal_all)     begin arch_trap = 1'b1; arch_cause = CAUSE_ILLEGAL;  end
       else if (idex_is_ecall)   begin arch_trap = 1'b1; arch_cause = (cur_priv==2'b00) ? 4'd8 : CAUSE_ECALL_M; end
       else if (idex_is_ebreak && !dcsr_ebreakm) begin arch_trap = 1'b1; arch_cause = CAUSE_BREAKPOINT; end
+      else if (amo_misaligned)  begin arch_trap = 1'b1; arch_cause = idex_is_lr ? 4'd4 : 4'd6; end  // atomics must be aligned
       else if (acc_load_fault)  begin arch_trap = 1'b1; arch_cause = 4'd5;            end  // load access-fault
       else if (acc_store_fault) begin arch_trap = 1'b1; arch_cause = 4'd7;            end  // store access-fault
     end
@@ -831,8 +862,10 @@ module five_sipp_esr_core
   wire [3:0]   ex_cause = arch_trap ? arch_cause : CAUSE_BREAKPOINT;
   // mtval/utval for the trap: fetch fault -> pc; load/store fault -> data addr;
   // illegal -> faulting instruction word; trigger -> trigger addr; else 0.
-  wire [XLEN-1:0] ex_tval = acc_fetch_fault                ? idex_pc    :
-                            (acc_load_fault|acc_store_fault) ? ls_addr    :
+  // An access that spans two words reports the part that faulted.
+  wire [XLEN-1:0] ex_tval = acc_fetch_fault                ? fault_pc   :
+                            amo_misaligned && !illegal_all ? ls_addr    :
+                            (acc_load_fault|acc_store_fault) ? fault_addr :
                             illegal_all                      ? idex_instr :
                             (idex_is_ebreak && arch_trap)     ? idex_pc    :
                             trig_x_exc                       ? idex_pc     :
@@ -1213,6 +1246,7 @@ module five_sipp_esr_core
       exmem_pcw     <= (idex_is_branch || idex_is_jal) ? br_actual_next
                      : idex_is_jalr ? jalr_target
                      : (redirect && !take_irq) ? redirect_target : idex_seq_next;
+      exmem_u2      <= idex_u2;
       exmem_raw     <= idex_raw;   exmem_mode <= cur_priv;
       exmem_trap    <= ex_trap;    exmem_entry<= ex_trap | take_irq;
       exmem_memaddr <= ls_addr;
@@ -1330,6 +1364,7 @@ module five_sipp_esr_core
       memwb_wmask   <= amo_here ? 4'b1111 : exmem_be;
       memwb_wdata   <= amo_rmw ? amo_res : exmem_store_data;
       memwb_rdata   <= amo_rmw ? ld_w0 : (ld_comb >> {exmem_addr_lo, 3'b000});
+      memwb_u2      <= exmem_u2;
       memwb_raw     <= exmem_raw;  memwb_mode <= exmem_mode;
 `endif
     end
@@ -1454,8 +1489,7 @@ module five_sipp_esr_core
   // RVFI: a source register the instruction does not read is reported as x0 / 0.
   wire [6:0] rvfi_opc  = memwb_instr[6:0];
   wire       rvfi_u1   = !(rvfi_opc == 7'b0110111 || rvfi_opc == 7'b0010111 || rvfi_opc == 7'b1101111);
-  wire       rvfi_u2   =  (rvfi_opc == 7'b1100011 || rvfi_opc == 7'b0100011 ||
-                           rvfi_opc == 7'b0110011 || rvfi_opc == 7'b0101111);
+  wire       rvfi_u2   = memwb_u2;
   assign rvfi_rs1_addr  = rvfi_u1 ? memwb_rs1 : 5'd0;
   assign rvfi_rs2_addr  = rvfi_u2 ? memwb_rs2 : 5'd0;
   assign rvfi_rs1_rdata = (rvfi_u1 && memwb_rs1 != 5'd0) ? memwb_rs1v : 32'd0;
