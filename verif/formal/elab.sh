@@ -3,7 +3,7 @@
 # CORE=esr5 (default): <rtl dir> is rtl/. CORE=esr3, em3, en3, es3 or es5: <rtl dir> is the repository root
 # (rtl/, and shared/ where it exists) and a verification copy is made first, see cores/mkcopy.py.
 set -euo pipefail
-R=$(realpath "$1"); O=$2; H=$(cd "$(dirname "$0")" && pwd); D=""; [ "${3:-0}" = 1 ] && D="-D FV_SECURE"; C=${CORE:-esr5}
+R=$(realpath "$1"); O=$2; H=$(cd "$(dirname "$0")" && pwd); D=""; [ "${3:-0}" = 1 ] && D="-D FV_SECURE"; [ "${COMPACT:-0}" = 1 ] && D="$D -D FV_COMPACT"; C=${CORE:-esr5}
 if [ $C = esr5 ]; then I=$R/common; L="$I/five_sipp_esr_pkg.sv $(ls $I/*.sv | grep -v -e _pkg -e _ecc | tr '\n' ' ') $R/five_sipp_esr_trigger.sv $R/five_sipp_esr_core.sv $H/fcore.sv"
 else
   V=$O.copy; python3 $H/cores/mkcopy.py $C $R $V

@@ -20,7 +20,10 @@ module fcore (
   output wire [31:0] rvfi_mem_rdata, rvfi_mem_wdata
 );
   three_sipp_es_core #(
-`ifdef FV_SECURE
+`ifdef FV_COMPACT                        // rtl/three_sipp_esr_compact.svh
+    .SECURE(1'b1), .ZB(1'b0), .DEBUG(1'b0), .TRIGGERS(1'b0), .HPM(1'b0), .NPMP(0),
+    .FAST_DIV(1'b1), .SMALL(1'b1), .BTB_TGTW(19), .BTB_TAGW(11),
+`elsif FV_SECURE
     .SECURE(1'b1),
 `endif
     .BHT_BITS(2), .GHR_BITS(2), .BTB_BITS(1)
