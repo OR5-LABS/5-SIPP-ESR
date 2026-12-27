@@ -168,6 +168,7 @@ module five_sipp_esr_core
   logic [31:0] exmem_rs1v, exmem_rs2v, memwb_rs1v, memwb_rs2v;
   logic [31:0] exmem_pcw, memwb_pcw, exmem_memaddr, memwb_memaddr;
   logic        exmem_trap, exmem_entry, memwb_trap, memwb_entry;
+  logic        irq_first, exmem_first, memwb_first;   // first instruction of an interrupt handler
   logic        memwb_memre, memwb_memwe;
   logic [3:0]  memwb_wmask;
   logic [1:0]  memwb_mw;
@@ -222,7 +223,8 @@ module five_sipp_esr_core
   logic            dbg_ebrk_cause;   // captured cause: 1=ebreak else 0=trigger
   logic [XLEN-1:0] dpc_cap;
   assign dbg_halted = dbg_mode;
-  wire ebreak_to_debug = idex_valid && !rdr_q && idex_is_ebreak && dcsr_ebreakm && !dbg_mode; // in EX
+  wire irq_now;                      // the instruction in EX gives way to an interrupt (assigned below)
+  wire ebreak_to_debug = idex_valid && !rdr_q && !irq_now && idex_is_ebreak && dcsr_ebreakm && !dbg_mode; // in EX
   wire step_halt_now = step_active && ifid_valid && !dbg_mode;   // one instr now in ID
   // trig_to_debug / trig_to_exc: hardware triggers in EX.
   // Declared as nets here and assigned near the trigger instance below.
@@ -233,7 +235,7 @@ module five_sipp_esr_core
   wire dbg_freeze = dbg_mode | halt_req | (dbg_haltreq & ~dbg_mode) |
                     step_halt_now;   // (to_debug_now flushes through rdr_q, then halt_req holds)
   wire dbg_resume_now = dbg_mode & dbg_resumereq;
-  wire pipe_drained = !ifid_valid && !idex_valid && !exmem_valid && !memwb_valid;
+  wire pipe_drained = !ifid_valid && !idex_valid && !exmem_valid && !memwb_valid && !rdr_q;
   wire        dbg_do     = dbg_mode && dbg_ar_valid && !dbg_ar_busy;
   wire        dbg_gpr_we = dbg_do && dbg_ar_write && !dbg_ar_csr;
   wire        dbg_csr_local = (dbg_ar_regno==12'h7b0)||(dbg_ar_regno==12'h7b1)||(dbg_ar_regno==12'h7b2);
@@ -657,7 +659,7 @@ module five_sipp_esr_core
 
   five_sipp_esr_muldiv u_md (
     .clk(clk), .rst(rst),
-    .start(ex_v && idex_is_md && !md_inflight && !md_busy && !pmp_stall),
+    .start(ex_v && idex_is_md && !md_inflight && !md_busy && !pmp_stall && !irq_wait),
     .op(idex_md_op), .a(fwd_rs1), .b(fwd_rs2),
     .busy(md_busy), .done(md_done), .result(md_result)
   );
@@ -665,12 +667,16 @@ module five_sipp_esr_core
   // md_stall holds the front-end until the muldiv result is ready.
   // pmp_stall (SECURE only): second PMP lookup for an access or an instruction that
   // crosses a word boundary.
-  assign md_stall = (ex_v && idex_is_md && !md_done) || pmp_stall;
+  // irq_wait: mstatus, mie or mtvec was written by the instruction before; irq_q is current
+  // one cycle later.
+  logic irq_csr_q;
+  wire  irq_wait = ex_v && irq_csr_q;
+  assign md_stall = (ex_v && idex_is_md && !md_done) || pmp_stall || irq_wait;
 
   always_ff @(posedge clk) begin
     if (rst)              md_inflight <= 1'b0;
     else if (md_done)     md_inflight <= 1'b0;
-    else if (ex_v && idex_is_md && !md_busy && !md_inflight && !pmp_stall)
+    else if (ex_v && idex_is_md && !md_busy && !md_inflight && !pmp_stall && !irq_wait)
                           md_inflight <= 1'b1;
   end
 
@@ -852,7 +858,7 @@ module five_sipp_esr_core
   always_comb begin
     arch_trap  = 1'b0;
     arch_cause = CAUSE_ILLEGAL;
-    if (ex_v) begin
+    if (ex_v && !irq_now) begin
       if (acc_fetch_fault)      begin arch_trap = 1'b1; arch_cause = 4'd1;            end  // instr access-fault
       else if (illegal_all)     begin arch_trap = 1'b1; arch_cause = CAUSE_ILLEGAL;  end
       else if (idex_is_ecall)   begin arch_trap = 1'b1; arch_cause = (cur_priv==2'b00) ? 4'd8 : CAUSE_ECALL_M; end
@@ -871,11 +877,13 @@ module five_sipp_esr_core
   // mtval/utval for the trap: fetch fault -> pc; load/store fault -> data addr;
   // illegal -> faulting instruction word; trigger -> trigger addr; else 0.
   // An access that spans two words reports the part that faulted.
+  // Same order as arch_cause.
   wire [XLEN-1:0] ex_tval = acc_fetch_fault                ? fault_pc   :
-                            amo_misaligned && !illegal_all ? ls_addr    :
-                            (acc_load_fault|acc_store_fault) ? fault_addr :
                             illegal_all                      ? idex_instr :
+                            idex_is_ecall                    ? 32'b0      :
                             (idex_is_ebreak && arch_trap)     ? idex_pc    :
+                            amo_misaligned                   ? ls_addr    :
+                            (acc_load_fault|acc_store_fault) ? fault_addr :
                             trig_x_exc                       ? idex_pc     :
                             trig_ldst                        ? ls_addr     : 32'b0;
 
@@ -896,18 +904,24 @@ module five_sipp_esr_core
   wire             irq_req;
   wire [3:0]       irq_cause;
   wire idex_is_fencei = (idex_instr[6:0] == OP_FENCE) && (idex_instr[14:12] == 3'b001);
-  // Take an interrupt on any committing instruction except CSR accesses and trap
-  // returns (they change the interrupt state) and FENCE.I. Branches and jumps are
-  // included: a loop such as "1: j 1b" must stay interruptible. mepc = the
-  // instruction's architectural successor. Debug entry has priority.
-  wire take_irq = ex_v && !ex_freeze && irq_req && !ex_trap && !to_debug_now && !dbg_freeze &&
-                  !idex_is_fencei && !idex_is_mret && !is_uret && !idex_is_csr;
+  // An interrupt is taken in front of the instruction in EX: that instruction is dropped
+  // before it has any effect, and mepc points at it. So it does not matter what it is, and an
+  // interrupt that the previous instruction enabled (CSR write, MRET) is never late.
+  // The decision, its cause and its target come from registers. They are up to date for every
+  // instruction in EX: after a trap or MRET several bubbles pass, and irq_wait holds EX for one
+  // cycle after a write to mstatus, mie or mtvec. While single-stepping, interrupts are off
+  // (dcsr.stepie = 0). A halt request does not hide an interrupt: the hart then halts at the handler.
+  logic            irq_q;
+  logic [3:0]      irq_cause_q;
+  logic [XLEN-1:0] irq_tgt_q;
+  assign irq_now = irq_q && !step_active;
+  wire take_irq  = ex_v && !ex_freeze && irq_now;
 
   // Trap entry is decided in EX and recorded one cycle later, in the cycle that
   // flushes the pipeline anyway (rdr_q), so the CSR file sees only registers.
   logic            tq_valid, tq_irq, tq_deleg;
   logic [3:0]      tq_cause;
-  logic [XLEN-1:0] tq_epc, tq_tval, ex_next_pc;
+  logic [XLEN-1:0] tq_epc, tq_tval;
 
   // ---- Zihpm event strobes: decoded from the instruction retiring in WB.
   // (minstret and the INSTRET event count at EX exit instead; see ex_retire.)
@@ -920,8 +934,15 @@ module five_sipp_esr_core
   // Effective CSR write in normal EX (used by both the shared file and the
   // trigger unit; the trigger unit takes the trigger addresses, the file takes
   // the rest — they are mutually exclusive via is_trig_csr).
-  wire csr_we_eff = dbg_mode ? dbg_csr_we : (csr_we && !ex_trap_e && !ex_freeze);
+  wire csr_we_eff = dbg_mode ? dbg_csr_we : (csr_we && !ex_trap_e && !ex_freeze && !irq_now);
   wire [XLEN-1:0] csr_wdata_eff = dbg_mode ? dbg_ar_wdata : csr_wval;
+  always_ff @(posedge clk) begin
+    irq_q       <= irq_req && !rst;
+    irq_cause_q <= irq_cause;
+    irq_tgt_q   <= mtvec_irq_w;
+    irq_csr_q   <= !rst && csr_we_eff && !dbg_mode && (idex_csr_addr == CSR_MSTATUS ||
+                   idex_csr_addr == CSR_MIE || idex_csr_addr == CSR_MTVEC);
+  end
 
   // ---- SECURE overlay (Block B): delegate-to-U decision + effective writes ---
   // A synchronous exception taken in U-mode is delivered to U iff its cause bit
@@ -935,8 +956,8 @@ module five_sipp_esr_core
     else     tq_valid <= (ex_trap && !ex_freeze && !to_debug_now) || take_irq;
     tq_irq   <= !ex_trap;
     tq_deleg <= deleg_trap;
-    tq_cause <= ex_trap ? ex_cause : irq_cause;
-    tq_epc   <= ex_trap ? idex_pc  : ex_next_pc;
+    tq_cause <= ex_trap ? ex_cause : irq_cause_q;
+    tq_epc   <= idex_pc;
     tq_tval  <= ex_trap ? ex_tval  : 32'b0;
   end
   // minstret counts an instruction when it leaves EX (every synchronous trap is
@@ -951,7 +972,7 @@ module five_sipp_esr_core
                       (idex_csr_addr == CSR_MINSTRET || idex_csr_addr == CSR_MINSTRETH);
   always_ff @(posedge clk) retire_q <= !rst && ex_retire && !wr_minstret;
   wire ex_retire  = ex_v && !md_stall && !to_debug_now && !mem_beat_stall &&
-                    !ex_trap;
+                    !ex_trap && !irq_now;
   wire ucsr_we    = csr_we_eff && is_ucsr;
 
   five_sipp_esr_csr #(.MISA_VAL((32'b01<<30)|(1<<8)|(1<<12)|(1<<2)|(1<<1)|(1<<0)),  // RV32IMAC + Zbb (B)
@@ -970,7 +991,7 @@ module five_sipp_esr_core
     .trap_interrupt(tq_irq),
     .trap_epc(tq_epc),
     .trap_tval(tq_tval),
-    .mret(ex_v && idex_is_mret && !mret_priv_fault && !ex_freeze),
+    .mret(ex_v && idex_is_mret && !mret_priv_fault && !ex_freeze && !irq_now),
     .retire(retire_q),
     .ev_branch(ev_branch), .ev_brtaken(ev_brtaken),
     .ev_load(ev_load), .ev_store(ev_store),
@@ -993,7 +1014,7 @@ module five_sipp_esr_core
           utval_r      <= tq_tval;
           ustatus_upie <= ustatus_uie;   // save UIE
           ustatus_uie  <= 1'b0;          // disable U interrupts in handler
-        end else if (ex_v && is_uret && !ex_freeze) begin
+        end else if (ex_v && is_uret && !ex_freeze && !irq_now) begin
           ustatus_uie  <= ustatus_upie;  // restore UIE
           ustatus_upie <= 1'b1;
         end else if (ucsr_we) begin
@@ -1033,7 +1054,7 @@ module five_sipp_esr_core
   wire [NTRIG-1:0] trig_fire_mask;
   // only check when EX holds a genuine, non-frozen instruction that isn't already
   // (architecturally) trapping and we're not already in/entering debug.
-  wire trig_chk_valid = ex_v && !ex_freeze && !arch_trap && !dbg_mode;
+  wire trig_chk_valid = ex_v && !ex_freeze && !arch_trap && !dbg_mode && !irq_now;
   wire trig_mem_re = idex_valid && idex_mem_re;
   wire trig_mem_we = idex_valid && idex_mem_we;
 
@@ -1086,8 +1107,6 @@ module five_sipp_esr_core
   // FENCE.I (Zifencei): MISC-MEM funct3=001. Flush the younger fetched
   // instruction and refetch from pc+4 (instructions are always 32-bit).
 
-  assign ex_next_pc = idex_is_jalr ? jalr_target : br_actual_next;   // seq_next if not a CTI
-
   always_comb begin
     redirect        = 1'b0;
     redirect_target = '0;
@@ -1096,7 +1115,7 @@ module five_sipp_esr_core
         // delegated-to-U exceptions vector to utvec; non-delegated to mtvec.
         redirect = 1'b1; redirect_target = deleg_trap ? utvec_r : mtvec_w;
       end else if (take_irq) begin
-        redirect = 1'b1; redirect_target = mtvec_irq_w;
+        redirect = 1'b1; redirect_target = irq_tgt_q;
       end else if (is_uret) begin
         redirect = 1'b1; redirect_target = uepc_r;
       end else if (idex_is_mret) begin
@@ -1125,7 +1144,7 @@ module five_sipp_esr_core
 
   // ---- branch-predictor update signals (consumed by the predictor always_ff) --
   always_comb begin
-    bp_upd_en     = ex_v && !ex_freeze && !ex_trap_e && is_cti;
+    bp_upd_en     = ex_v && !ex_freeze && !ex_trap_e && !irq_now && is_cti;
     bp_upd_cond   = idex_is_branch;
     bp_upd_taken  = br_actual_taken;
     bp_upd_pc     = idex_pc;
@@ -1182,7 +1201,7 @@ module five_sipp_esr_core
   logic            resv_valid;
   logic [XLEN-1:2] resv_addr;
   wire             sc_ok   = resv_valid && (resv_addr == fwd_rs1[XLEN-1:2]);
-  wire             ex_mem_go = ex_v && !ex_freeze && !ex_trap && !to_debug_now;
+  wire             ex_mem_go = ex_v && !ex_freeze && !ex_trap && !to_debug_now && !irq_now;
   wire             ex_re   = idex_mem_re || (idex_is_amo && !idex_is_sc);
   wire             ex_we   = idex_mem_we || (idex_is_sc && sc_ok);
   wire [1:0]       st_off  = ls_addr[1:0];
@@ -1208,7 +1227,8 @@ module five_sipp_esr_core
   // a halt, never advances to MEM). A trigger-to-exception path leaves ex_commit
   // asserted but the EX/MEM latch zeroes its mem/reg writes via !ex_trap, so no
   // architectural side effect escapes.
-  wire ex_commit = ex_v && !md_stall && !to_debug_now;
+  // An instruction that gives way to an interrupt never advances either.
+  wire ex_commit = ex_v && !md_stall && !to_debug_now && !irq_now;
 
   always_ff @(posedge clk) begin
     if (rst) begin
@@ -1253,10 +1273,10 @@ module five_sipp_esr_core
       // else the resolved redirect, else seq.
       exmem_pcw     <= (idex_is_branch || idex_is_jal) ? br_actual_next
                      : idex_is_jalr ? jalr_target
-                     : (redirect && !take_irq) ? redirect_target : idex_seq_next;
+                     : redirect ? redirect_target : idex_seq_next;
       exmem_u2      <= idex_u2;
       exmem_raw     <= idex_raw;   exmem_mode <= cur_priv;
-      exmem_trap    <= ex_trap;    exmem_entry<= ex_trap | take_irq;
+      exmem_trap    <= ex_trap;    exmem_entry<= ex_trap; exmem_first <= irq_first;
       exmem_memaddr <= ls_addr;
 `endif
     end
@@ -1362,7 +1382,7 @@ module five_sipp_esr_core
 `ifdef RISCV_FORMAL
       memwb_rs1  <= exmem_rs1;   memwb_rs2  <= exmem_rs2;
       memwb_rs1v <= exmem_rs1v;  memwb_rs2v <= exmem_rs2v;
-      memwb_pcw  <= exmem_pcw;   memwb_trap <= exmem_trap;  memwb_entry <= exmem_entry;
+      memwb_pcw  <= exmem_pcw;   memwb_trap <= exmem_trap;  memwb_entry <= exmem_entry; memwb_first <= exmem_first;
       // Memory fields use the unaligned RVFI convention: byte address, lanes from bit 0.
       memwb_memaddr <= exmem_memaddr;
       memwb_memre   <= exmem_mem_re || (amo_here && !exmem_is_sc);
@@ -1476,6 +1496,10 @@ module five_sipp_esr_core
   end endgenerate
 
 `ifdef RISCV_FORMAL
+  always_ff @(posedge clk)
+    if (rst) irq_first <= 1'b0;
+    else if (take_irq) irq_first <= 1'b1;
+    else if (ex_commit && !mem_beat_stall) irq_first <= 1'b0;
   always_ff @(posedge clk) begin
     if (rst) begin rvfi_order_r <= 64'd0; rvfi_intr_r <= 1'b0; end
     else if (memwb_valid) begin
@@ -1491,7 +1515,7 @@ module five_sipp_esr_core
   assign rvfi_insn      = memwb_raw;
   assign rvfi_trap      = memwb_trap;
   assign rvfi_halt      = 1'b0;
-  assign rvfi_intr      = rvfi_intr_r;
+  assign rvfi_intr      = rvfi_intr_r | memwb_first;
   assign rvfi_mode      = memwb_mode;
   assign rvfi_ixl       = 2'b01;
   // RVFI: a source register the instruction does not read is reported as x0 / 0.

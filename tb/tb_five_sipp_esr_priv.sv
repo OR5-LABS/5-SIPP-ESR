@@ -73,12 +73,17 @@ module tb_five_sipp_esr_priv;
     end
   end
 
+  // timer line for the interrupt tests: a store of 0 to mtimecmp (0x0200_4000) sets it, any
+  // other value clears it
+  logic irq_timer = 1'b0;
+  always_ff @(posedge clk) if (dmem_we && dmem_addr == 32'h0200_4000) irq_timer <= (dmem_wdata == 32'd0);
+
   five_sipp_esr_core #(.SECURE(1'b1), .USER_TRAPS(1'b1)) u_core (
     .clk(clk), .rst(rst),
     .imem_addr(core_iaddr), .imem_en(core_ien), .imem_rdata(imem_rdata),
     .dmem_addr(core_daddr), .dmem_re(core_dre), .dmem_we(core_dwe),
     .dmem_be(core_dbe), .dmem_wdata(core_dwdata), .dmem_rdata(dmem_rdata),
-    .irq_timer(1'b0), .irq_soft(1'b0), .irq_ext(1'b0),
+    .irq_timer(irq_timer), .irq_soft(1'b0), .irq_ext(1'b0),
     .retire_valid(), .retire_pc(), .retire_instr(),
     .retire_rd_we(), .retire_rd(), .retire_rd_val(),
     .dbg_haltreq(1'b0), .dbg_resumereq(1'b0), .dbg_halted(),

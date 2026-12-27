@@ -2,7 +2,7 @@
 # ============================================================================
 # 5-SIPP-ESR build & test driver (Verilator; Icarus Verilog for axi/ecc/rtos).
 #
-#   ./build.sh [sim|cosim|rvfi|debug|trigger|priv|axi|ecc|rtos|fpga|clean]
+#   ./build.sh [sim|cosim|rvfi|debug|trigger|irq|priv|axi|ecc|rtos|fpga|clean]
 #
 # 5-SIPP-ESR is the clean, golden-co-simulated 5-stage in-order RV32IMAC(+B) core.
 # The datapath leaf cells (ALU / muldiv / regfile / CSR / RVC / immgen / branch
@@ -123,6 +123,36 @@ if [[ "$ACTION" == "debug" ]]; then
   $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr_debug \
     "${CELLS[@]}" "${CORE[@]}" "${SOC[@]}" tb/tb_five_sipp_esr_debug.sv
   check_run debug '^DEBUG: PASS$' sim/tb_five_sipp_esr_debug
+  exit 0
+fi
+
+if [[ "$ACTION" == "irq" ]]; then
+  # Interrupt tests (sw/irq): soc_* on the default SoC, soc_irq_* and priv_* on the SECURE core;
+  # then interrupts against debug halt and single-step over JTAG.
+  echo "Building 5-SIPP-ESR interrupt tests..."
+  TCP=$(find_gcc)
+  for f in sw/irq/*.S; do
+    t=$(basename "$f" .S)
+    "$TCP-gcc" -march=rv32imac_zicsr_zifencei -mabi=ilp32 -nostdlib -nostartfiles -static -fno-pic \
+      -Wl,--no-relax -Isw/irq -T sw/link.ld "$f" -o "programs/build/irq_$t.elf"
+    "$TCP-objcopy" -O binary -j .text "programs/build/irq_$t.elf" "programs/build/irq_$t.bin"
+    python3 sw/bin2hex.py "programs/build/irq_$t.bin" "programs/build/irq_$t.hex" > /dev/null
+  done
+  $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr_priv \
+    "${CELLS[@]}" "${CORE[@]}" tb/tb_five_sipp_esr_priv.sv > sim/irq_build.log 2>&1 || { tail -20 sim/irq_build.log; exit 1; }
+  $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr_irq \
+    "${CELLS[@]}" "${CORE[@]}" "${SOC[@]}" tb/tb_five_sipp_esr.sv > sim/irq_build.log 2>&1 || { tail -20 sim/irq_build.log; exit 1; }
+  fail=0
+  one() { if grep -q "$2" <<< "$3"; then echo "  $1 PASS"; else echo "  $1 FAIL"; fail=1; fi; }
+  for f in sw/irq/*.S; do
+    t=$(basename "$f" .S); hex=programs/build/irq_$t.hex
+    [[ $t == soc_* ]] && one "$t (default)" '^\[TB\] PASS' "$(sim/tb_five_sipp_esr_irq +IMEM="$hex" 2>&1 || true)"
+    [[ $t == soc_irq_* || $t == priv_* ]] && one "$t (SECURE)" '^RESULT: PASS' "$(sim/tb_five_sipp_esr_priv +IMEM="$hex" 2>&1 || true)"
+  done
+  [[ $fail -eq 0 ]] || { echo "irq: FAILURES"; exit 1; }
+  $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr_haltirq \
+    "${CELLS[@]}" "${CORE[@]}" "${SOC[@]}" tb/tb_five_sipp_esr_haltirq.sv
+  check_run irq '^HALTIRQ: PASS$' sim/tb_five_sipp_esr_haltirq
   exit 0
 fi
 
