@@ -50,6 +50,8 @@ module five_sipp_esr_trigger
 
   // ---- live match query (combinational) ------------------------------------
   input  logic              chk_valid,    // an instruction is present to check
+  input  logic              chk_ldst_ok,   // no fetch fault, not illegal: a load/store trigger may fire
+  input  logic              chk_umode,     // the instruction runs in U-mode
   input  logic [XLEN-1:0]   chk_pc,       // its PC (for execute match)
   input  logic              chk_mem_re,   // it is a load  (for load match)
   input  logic              chk_mem_we,   // it is a store (for store match)
@@ -77,8 +79,8 @@ module five_sipp_esr_trigger
 
   // per-slot decoded control (from tdata1)
   // (kept as functions of the array so the match logic below is readable)
-  function automatic logic slot_enabled(input [XLEN-1:0] d1);
-    slot_enabled = (d1[31:28] == TTYPE_MCONTROL6) && d1[6]; // type match + M-mode
+  function automatic logic slot_enabled(input [XLEN-1:0] d1, input logic u);
+    slot_enabled = (d1[31:28] == TTYPE_MCONTROL6) && (u ? d1[3] : d1[6]); // type match + mode
   endfunction
   function automatic logic slot_exec (input [XLEN-1:0] d1); slot_exec = d1[2]; endfunction
   function automatic logic slot_store(input [XLEN-1:0] d1); slot_store= d1[1]; endfunction
@@ -118,9 +120,9 @@ module five_sipp_esr_trigger
   always_comb begin
     exec_hit = 1'b0; exec_act = 1'b0; ldst_hit = 1'b0; ldst_act = 1'b0;
     for (int k = NTRIG-1; k >= 0; k--) begin
-      exec_mask[k] = chk_valid && slot_enabled(tdata1[k]) && slot_exec(tdata1[k]) &&
+      exec_mask[k] = chk_valid && slot_enabled(tdata1[k], chk_umode) && slot_exec(tdata1[k]) &&
                      (chk_pc == tdata2[k]);
-      ldst_mask[k] = chk_valid && slot_enabled(tdata1[k]) &&
+      ldst_mask[k] = chk_valid && chk_ldst_ok && slot_enabled(tdata1[k], chk_umode) &&
                      ((slot_load(tdata1[k]) && chk_mem_re) || (slot_store(tdata1[k]) && chk_mem_we)) &&
                      sum_eq(chk_mem_base, chk_mem_offs, tdata2[k]);
       if (exec_mask[k]) begin exec_hit = 1'b1; exec_act = slot_action(tdata1[k]); end

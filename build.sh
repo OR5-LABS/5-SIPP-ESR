@@ -166,6 +166,26 @@ if [[ "$ACTION" == "trigger" ]]; then
   exit 0
 fi
 
+if [[ "$ACTION" == "trigprio" ]]; then
+  # Triggers against exceptions, interrupts, CSR writes and MRET of the same instruction (sw/trig),
+  # in M- and U-mode, with both trigger actions; n_* are controls.
+  echo "Building 5-SIPP-ESR trigger priority tests..."
+  TCP=$(find_gcc)
+  $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr_priv \
+    "${CELLS[@]}" "${CORE[@]}" tb/tb_five_sipp_esr_priv.sv > sim/trigprio_build.log 2>&1 || { tail -20 sim/trigprio_build.log; exit 1; }
+  fail=0; n=0
+  for t in $(grep -oE 'defined C_[a-z_]+' sw/trig/trig.S | sed 's/defined C_//'); do for a in 0 1; do
+    b=programs/build/trig_${t}_$a; n=$((n+1))
+    "$TCP-gcc" -DACT=$a -DC_$t -march=rv32imac_zicsr -mabi=ilp32 -nostdlib -nostartfiles -static -fno-pic \
+      -Wl,--no-relax -T sw/link.ld sw/trig/trig.S -o $b.elf
+    "$TCP-objcopy" -O binary -j .text $b.elf $b.bin; python3 sw/bin2hex.py $b.bin $b.hex > /dev/null
+    r=$(sim/tb_five_sipp_esr_priv +TRIG +IMEM=$b.hex 2>&1 | grep RESULT || true)
+    [[ "$r" == "RESULT: PASS" ]] || { fail=$((fail+1)); echo "  $t action=$a ${r:-no verdict}"; }
+  done; done
+  [[ $fail -eq 0 ]] && echo "trigprio: PASS ($n cases)" || { echo "trigprio: $fail of $n cases FAIL"; exit 1; }
+  exit 0
+fi
+
 if [[ "$ACTION" == "axi" ]]; then
   # OPTIONAL AXI4-Lite MASTER bridge — standalone leaf cell + slave-mem BFM tb.
   # The default five_sipp_esr_soc + compliance path never instantiate it (unchanged).

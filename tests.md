@@ -55,6 +55,7 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 | `build.sh:rvfi` | **RVFI trace** | Consistency of the retirement trace, with a negative control | 2 PASS line(s) | `0` | **PASS** |
 | `build.sh:debug` | **Debug module** | Halt, resume, single step, register and memory access over JTAG | 1 PASS line(s) | `0` | **PASS** |
 | `build.sh:trigger` | **Triggers** | Execution breakpoints and data watchpoints (`mcontrol6`) | 1 PASS line(s) | `0` | **PASS** |
+| `build.sh:trigprio` | **Trigger priority** | 58 runs: triggers against exceptions, a pending interrupt, CSR writes and `MRET` of the same instruction, in M- and U-mode, for both trigger actions | 1 PASS line(s) | `0` | **PASS** |
 | `build.sh:priv` | **Privileged architecture** | 18 programs: U-mode, PMP, Smepmp, vectored traps, `WFI` with `TW` | 19 PASS line(s) | `0` | **PASS** |
 | `build.sh:axi` | **AXI4-Lite bridge** | The standalone bridge module | 1 PASS line(s) | `0` | **PASS** |
 | `build.sh:ecc` | **ECC register file** | The standalone SECDED register file, which the core does not use | 1 PASS line(s) | `0` | **PASS** |

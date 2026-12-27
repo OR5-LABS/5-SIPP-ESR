@@ -118,6 +118,23 @@ module tb_five_sipp_esr_trigger;
     end
   endtask
 
+  // the hart must be halted at this dpc with this dcsr.cause / a register must have this value
+  task automatic expect_halt(input string what, input bit halted, input [31:0] pc, input [2:0] cause);
+    begin
+      csr_rd(16'h07B1, dpc_v); csr_rd(16'h07B0, dcsr_v);
+      if (!halted || dpc_v !== pc || dcsr_v[8:6] !== cause) begin
+        $display("[TRG] FAIL %s: halted=%0d dpc=%08x (exp %08x) cause=%0d (exp %0d)", what, halted, dpc_v, pc, dcsr_v[8:6], cause); errors++;
+      end else $display("[TRG] ok   %s", what);
+    end
+  endtask
+  task automatic expect_csr(input string what, input [15:0] regno, input [31:0] exp);
+    begin
+      csr_rd(regno, v);
+      if (v !== exp) begin $display("[TRG] FAIL %s: %08x (exp %08x)", what, v, exp); errors++; end
+      else $display("[TRG] ok   %s", what);
+    end
+  endtask
+
   // trigger CSR regnos
   localparam [15:0] TSELECT=16'h07A0, TDATA1=16'h07A1, TDATA2=16'h07A2;
   // mcontrol6 tdata1 fields: type6(31:28) | action(12) | m(6) | execute(2)|store(1)|load(0)
@@ -222,9 +239,50 @@ module tb_five_sipp_esr_trigger;
       $display("[TRG] ok   T4 negative control: no halt on near-miss store addr");
     end
 
+    // ======================================================================
+    // T5: the instruction that an execute trigger stops has no effect: CSRRW swaps x5 and
+    //     mscratch only once, after the debugger has removed the trigger and resumed
+    // ======================================================================
+    do_halt(ok);
+    dut.imem[16] = 32'h340292F3;         // 0x40 csrrw x5,mscratch,x5
+    dut.imem[17] = 32'h0000006F;         // 0x44 j .
+    dut.imem[24] = 32'h00000073;         // 0x60 ecall
+    dut.imem[25] = 32'h00100073;         // 0x64 ebreak
+    dut.imem[32] = 32'h0000006F;         // 0x80 handler: j .
+    csr_wr(16'h0305, 32'h80); csr_wr(16'h0340, 32'h11); csr_wr(16'h1005, 32'h22);
+    csr_wr(TDATA1, 32'h6000_0000); csr_wr(TDATA2, 32'h40); csr_wr(TDATA1, MC6_EXEC_DBG);
+    csr_wr(16'h07B1, 32'h40); resume_and_watch(40, ok);
+    expect_halt("T5 halt", ok, 32'h40, 3'd2);
+    expect_csr("T5 mscratch at halt", 16'h0340, 32'h11); expect_csr("T5 x5 at halt", 16'h1005, 32'h22);
+    csr_wr(TDATA1, 32'h6000_0000); resume_and_watch(5, ok); do_halt(ok);
+    expect_csr("T5 mscratch after", 16'h0340, 32'h22); expect_csr("T5 x5 after", 16'h1005, 32'h11);
+    // ======================================================================
+    // T6/T7: single step onto ECALL with a trigger on it: breakpoint exception, or Debug Mode
+    // ======================================================================
+    csr_wr(TDATA2, 32'h60); csr_wr(TDATA1, 32'h6000_0044);
+    csr_wr(16'h07B0, 32'h0000_0007); csr_wr(16'h07B1, 32'h60); resume_and_watch(40, ok);
+    expect_halt("T6 step, action 0", ok, 32'h80, 3'd4);
+    expect_csr("T6 mcause", 16'h0342, 32'd3); expect_csr("T6 mepc", 16'h0341, 32'h60);
+    csr_wr(TDATA1, MC6_EXEC_DBG); csr_wr(16'h07B1, 32'h60); csr_wr(16'h0342, 32'd0); resume_and_watch(40, ok);
+    expect_halt("T7 step, action 1", ok, 32'h60, 3'd2);
+    expect_csr("T7 mcause", 16'h0342, 32'd0);
+    // ======================================================================
+    // T8/T9: EBREAK with dcsr.ebreakm = 1: the trigger still comes first
+    // ======================================================================
+    csr_wr(TDATA2, 32'h64); csr_wr(16'h07B0, 32'h0000_8003); csr_wr(16'h07B1, 32'h64); resume_and_watch(40, ok);
+    expect_halt("T8 ebreak, action 1", ok, 32'h64, 3'd2);
+    csr_wr(TDATA1, 32'h6000_0044); csr_wr(16'h07B1, 32'h64); resume_and_watch(10, ok);
+    if (ok) begin $display("[TRG] FAIL T9: halted instead of taking the exception"); errors++; end
+    do_halt(ok);
+    expect_halt("T9 ebreak, action 0", ok, 32'h80, 3'd3);
+    expect_csr("T9 mcause", 16'h0342, 32'd3); expect_csr("T9 mepc", 16'h0341, 32'h64);
+    // T10: without a trigger the same EBREAK enters Debug Mode (control)
+    csr_wr(TDATA1, 32'h6000_0000); csr_wr(16'h07B1, 32'h64); resume_and_watch(40, ok);
+    expect_halt("T10 ebreak alone", ok, 32'h64, 3'd1);
+
     if (errors == 0) $display("TRIGGER: PASS");
     else             $display("TRIGGER: FAIL (%0d errors)", errors);
     $finish;
   end
-  initial begin #2000000; $display("TRIGGER: FAIL (timeout)"); $finish; end
+  initial begin #20000000; $display("TRIGGER: FAIL (timeout)"); $finish; end
 endmodule

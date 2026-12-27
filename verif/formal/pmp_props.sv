@@ -3,7 +3,8 @@
 // (first matching entry decides; no match: M-mode only; an unlocked entry does not bind
 // M-mode), without looking at five_sipp_esr_pmp.sv, and compared with what the core does:
 //   A  an access fault is reported only if the rules deny the access, with the right cause
-//   B  a denied access always traps; a denied fetch always with cause 1
+//   B  a denied access always traps or enters Debug Mode; a denied fetch with cause 1, unless an
+//      execute trigger on the same instruction comes first (cause 3)
 //   C  no data-bus access is made for a denied fetch or a denied load, store or atomic,
 //      in either beat, and every bus access that is made is allowed by the rules
 //   D  an instruction with an access fault writes no register and reports no memory access
@@ -68,7 +69,8 @@ module fpmp (
   wire d_deny = v && (ld || st) && !(allowed(la[31:2], dm, ld, st, 0, cfg, adr) && allowed(la_e[31:2], dm, ld, st, 0, cfg, adr));
   wire go    = u.u_core.ex_commit && !u.u_core.mem_beat_stall;       // it leaves EX now
   wire beat2 = u.u_core.mem_beat_stall;                              // the bus belongs to MEM
-  wire at    = u.u_core.arch_trap; wire [3:0] ac = u.u_core.arch_cause;
+  wire at    = u.u_core.ex_trap; wire [3:0] ac = u.u_core.ex_cause;  // what is reported
+  wire tx    = u.u_core.trig_x_exc;                                  // breakpoint exception by an execute trigger
 
   // The decision goes along with the instruction into MEM: later beats of a misaligned access
   // or an atomic belong to a check made in EX, and an interrupt may change the privilege
@@ -117,7 +119,7 @@ module fpmp (
       if (go && at && ac == 4'd1) A_fetch: assert (f_deny);
       if (go && at && ac == 4'd5) A_load:  assert (d_deny && ld);
       if (go && at && ac == 4'd7) A_store: assert (d_deny && st);
-      if (go && f_deny)           B_fetch: assert (at && ac == 4'd1);
+      if (go && f_deny)           B_fetch: assert (at && ac == (tx ? 4'd3 : 4'd1));
       if (go && d_deny)           B_data:  assert (u.u_core.ex_trap);
       if (!beat2 && (f_deny || d_deny)) C_deny:  assert (!dmem_re && !dmem_we);
       if (dmem_re && !beat2)      C_read:  assert (v && allowed(dmem_addr[31:2], dm, ld, st, 0, cfg, adr));
@@ -125,7 +127,7 @@ module fpmp (
       if ((dmem_we || dmem_re) && beat2) C_beat2: assert (m_ok && (dmem_addr[31:2] == m_a[31:2] || dmem_addr[31:2] == m_e[31:2]));
       if (dmem_we && beat2)       C_beat2w: assert (m_st);
       if (rvfi_valid && acc_fault) D_reg:  assert (rvfi_trap && rvfi_rd_addr == 0 && rvfi_mem_rmask == 0 && rvfi_mem_wmask == 0);
-      if (f_deny)                 E_csr:   assert (!u.u_core.csr_we_eff && !(u.u_core.idex_is_mret && !u.u_core.ex_freeze && !at));
+      if (f_deny)                 E_csr:   assert (!u.u_core.csr_we_eff && !u.u_core.u_csr.csr_we && !u.u_core.u_csr.mret);
       // the cases above can happen
       V_u_ok:     cover (rvfi_valid && rvfi_mode == 2'b00 && !rvfi_trap);
       V_m_ok:     cover (rvfi_valid && rvfi_mode == 2'b11 && !rvfi_trap);
@@ -136,6 +138,8 @@ module fpmp (
       V_u_load:   cover (dmem_re && !beat2 && !im);
       V_span_f:   cover (go && at && ac == 4'd1 && pc[31:2] != pc_e[31:2] && allowed(pc[31:2], im, 0, 0, 1, cfg, adr));
       V_span_d:   cover (go && at && ac == 4'd5 && la[31:2] != la_e[31:2] && allowed(la[31:2], dm, 1, 0, 0, cfg, adr));
+      V_trig_f:   cover (go && at && ac == 4'd3 && f_deny && tx);
+      V_trig_d:   cover (go && at && ac == 4'd3 && d_deny && !f_deny && !tx);
       V_retire:   cover (rvfi_valid && acc_fault);
     end
   end

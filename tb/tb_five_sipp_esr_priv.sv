@@ -9,6 +9,7 @@
 // ============================================================================
 `timescale 1ns/1ps
 
+`define X(n) u_core.u_rf.regs[n]
 module tb_five_sipp_esr_priv;
   logic clk = 1'b0;
   always #5 clk = ~clk;
@@ -105,7 +106,19 @@ module tb_five_sipp_esr_priv;
 
   always @(posedge clk) begin
     if (!rst) cycle <= cycle + 1;
-    if (tohost_we) begin
+    // sw/trig: the word at 0x8000_0100 must still be 0x55; Debug Mode entry is checked here
+    if ($test$plusargs("TRIG") && !rst && (tohost_we || u_core.dbg_mode) && dram[64] != 32'h55) begin
+      $display("RESULT: FAIL code=28"); $finish;
+    end else if (u_core.dbg_mode) begin
+      if (`X(21) != 32'd1)                              $display("RESULT: FAIL debug mode not expected");
+      else if (u_core.dcsr_cause != 3'd2)               $display("RESULT: FAIL dcsr.cause=%0d", u_core.dcsr_cause);
+      else if (u_core.dpc != `X(9))                     $display("RESULT: FAIL dpc=%08x", u_core.dpc);
+      else if (u_core.u_csr.mscratch != `X(19))         $display("RESULT: FAIL mscratch changed");
+      else if ({30'd0, u_core.cur_priv} != `X(20))      $display("RESULT: FAIL privilege mode changed");
+      else if (`X(15) != 32'h1234 || `X(22) != `X(23))  $display("RESULT: FAIL register or interrupt count");
+      else                                              $display("RESULT: PASS");
+      $finish;
+    end else if (tohost_we) begin
       if (tohost_val == 32'd1) $display("RESULT: PASS");
       else                     $display("RESULT: FAIL code=%0d", tohost_val);
       $finish;

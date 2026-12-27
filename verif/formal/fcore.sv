@@ -47,7 +47,7 @@ module fcore (
   // itself is not changed: the cause is read where it is decided.
   reg af_mem;
   always @(posedge clk) if (!u_core.mem_beat_stall) begin
-    af_mem    <= u_core.arch_trap && (u_core.arch_cause == 4'd1 || u_core.arch_cause == 4'd5 || u_core.arch_cause == 4'd7);
+    af_mem    <= u_core.ex_trap && (u_core.ex_cause == 4'd1 || u_core.ex_cause == 4'd5 || u_core.ex_cause == 4'd7);
     acc_fault <= af_mem;
   end
 endmodule

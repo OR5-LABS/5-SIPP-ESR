@@ -21,7 +21,7 @@ mode="${1:-check}"
 # Entries run by --baseline, in order.
 ENTRIES=(
   build.sh:sim build.sh:cosim build.sh:rvfi build.sh:debug build.sh:trigger
-  build.sh:irq
+  build.sh:irq build.sh:trigprio
   build.sh:priv build.sh:axi build.sh:ecc build.sh:fpga build.sh:rtos
 )
 

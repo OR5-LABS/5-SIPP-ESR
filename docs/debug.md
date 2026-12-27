@@ -31,3 +31,10 @@ A trigger raises a breakpoint exception (cause 3, `mtval` = the matched PC or
 address) or enters debug mode. Triggers are programmed through `tselect` /
 `tdata1` / `tdata2` and enumerated via `tinfo`. `build.sh trigger` covers both
 trigger kinds with near-miss negative controls.
+
+The `m` and `u` bits choose the privilege modes in which a trigger fires. LR counts
+as a load, SC as a store, an AMO as both. The stopped instruction has no effect.
+An execute breakpoint comes before every exception of the same instruction. A
+load/store watchpoint comes after a fetch fault or an illegal instruction, and
+before misaligned-address and access faults. `build.sh trigprio` tests this order
+for both trigger actions.

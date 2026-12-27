@@ -224,12 +224,13 @@ module five_sipp_esr_core
   logic [XLEN-1:0] dpc_cap;
   assign dbg_halted = dbg_mode;
   wire irq_now;                      // the instruction in EX gives way to an interrupt (assigned below)
-  wire ebreak_to_debug = idex_valid && !rdr_q && !irq_now && idex_is_ebreak && dcsr_ebreakm && !dbg_mode; // in EX
+  wire ebreak_to_debug = idex_valid && !rdr_q && !ex_freeze && !irq_now && idex_is_ebreak && dcsr_ebreakm && !dbg_mode && !trig_exec; // in EX
   wire step_halt_now = step_active && ifid_valid && !dbg_mode;   // one instr now in ID
   // trig_to_debug / trig_to_exc: hardware triggers in EX.
   // Declared as nets here and assigned near the trigger instance below.
   wire trig_to_debug;
   wire trig_x_dbg;
+  wire trig_exec, trig_exec_dbg, trig_ldst, trig_ldst_dbg;
   // any reason to squash the EX instruction and drain into debug entry.
   wire to_debug_now = ebreak_to_debug | trig_to_debug;
   wire dbg_freeze = dbg_mode | halt_req | (dbg_haltreq & ~dbg_mode) |
@@ -868,24 +869,24 @@ module five_sipp_esr_core
       else if (acc_store_fault) begin arch_trap = 1'b1; arch_cause = 4'd7;            end  // store access-fault
     end
   end
-  // ex_trap folds in a trigger-caused breakpoint exception (action=0). A
-  // trigger exception uses cause=BREAKPOINT. Architectural traps take priority.
+  // Hardware triggers, in the order of the privileged specification: an execute (address) trigger
+  // comes before every exception of the instruction; a load/store address trigger comes after
+  // fetch fault and illegal instruction (trig_ldst_ok) and before misaligned and access faults.
   wire         trig_x_exc  = trig_exec && !trig_exec_dbg;
-  wire         ex_trap_e   = arch_trap || trig_x_exc;                    // early part
-  wire         ex_trap     = ex_trap_e || (trig_ldst && !trig_ldst_dbg);
-  wire [3:0]   ex_cause = arch_trap ? arch_cause : CAUSE_BREAKPOINT;
+  wire         ex_trap_e   = arch_trap || trig_exec;                     // early part: no side effect in EX
+  wire         ex_trap     = arch_trap || trig_x_exc || (trig_ldst && !trig_ldst_dbg);
+  wire [3:0]   ex_cause    = (trig_x_exc || trig_ldst) ? CAUSE_BREAKPOINT : arch_cause;
   // mtval/utval for the trap: fetch fault -> pc; load/store fault -> data addr;
   // illegal -> faulting instruction word; trigger -> trigger addr; else 0.
   // An access that spans two words reports the part that faulted.
-  // Same order as arch_cause.
-  wire [XLEN-1:0] ex_tval = acc_fetch_fault                ? fault_pc   :
+  // Same order as ex_cause.
+  wire [XLEN-1:0] ex_tval = trig_x_exc                     ? idex_pc    :
+                            acc_fetch_fault                  ? fault_pc   :
                             illegal_all                      ? idex_instr :
                             idex_is_ecall                    ? 32'b0      :
                             (idex_is_ebreak && arch_trap)     ? idex_pc    :
-                            amo_misaligned                   ? ls_addr    :
-                            (acc_load_fault|acc_store_fault) ? fault_addr :
-                            trig_x_exc                       ? idex_pc     :
-                            trig_ldst                        ? ls_addr     : 32'b0;
+                            (trig_ldst | amo_misaligned)     ? ls_addr    :
+                            (acc_load_fault|acc_store_fault) ? fault_addr : 32'b0;
 
   // debug abstract CSR access steals the CSR file address/data while halted
   wire [11:0] csr_addr_eff = dbg_mode ? dbg_ar_regno : csr_raddr;
@@ -991,7 +992,7 @@ module five_sipp_esr_core
     .trap_interrupt(tq_irq),
     .trap_epc(tq_epc),
     .trap_tval(tq_tval),
-    .mret(ex_v && idex_is_mret && !mret_priv_fault && !ex_freeze && !irq_now),
+    .mret(ex_v && idex_is_mret && !mret_priv_fault && !acc_fetch_fault && !trig_exec && !ex_freeze && !irq_now),
     .retire(retire_q),
     .ev_branch(ev_branch), .ev_brtaken(ev_brtaken),
     .ev_load(ev_load), .ev_store(ev_store),
@@ -1014,7 +1015,7 @@ module five_sipp_esr_core
           utval_r      <= tq_tval;
           ustatus_upie <= ustatus_uie;   // save UIE
           ustatus_uie  <= 1'b0;          // disable U interrupts in handler
-        end else if (ex_v && is_uret && !ex_freeze && !irq_now) begin
+        end else if (ex_v && is_uret && !acc_fetch_fault && !trig_exec && !ex_freeze && !irq_now) begin
           ustatus_uie  <= ustatus_upie;  // restore UIE
           ustatus_upie <= 1'b1;
         end else if (ucsr_we) begin
@@ -1050,13 +1051,14 @@ module five_sipp_esr_core
   // squashed BEFORE it commits (never advances to MEM) — "before" timing.
   // ==========================================================================
   localparam int unsigned NTRIG = 2;
-  wire             trig_exec, trig_exec_dbg, trig_ldst, trig_ldst_dbg;
   wire [NTRIG-1:0] trig_fire_mask;
   // only check when EX holds a genuine, non-frozen instruction that isn't already
   // (architecturally) trapping and we're not already in/entering debug.
-  wire trig_chk_valid = ex_v && !ex_freeze && !arch_trap && !dbg_mode && !irq_now;
-  wire trig_mem_re = idex_valid && idex_mem_re;
-  wire trig_mem_we = idex_valid && idex_mem_we;
+  wire trig_chk_valid = ex_v && !ex_freeze && !dbg_mode && !irq_now;
+  wire trig_ldst_ok   = !acc_fetch_fault && !illegal_all;
+  // LR is a load, SC a store, an AMO both.
+  wire trig_mem_re = idex_valid && (idex_mem_re || (idex_is_amo && !idex_is_sc));
+  wire trig_mem_we = idex_valid && (idex_mem_we || (idex_is_amo && !idex_is_lr));
 
   five_sipp_esr_trigger #(.NTRIG(NTRIG)) u_trig (
     .clk(clk), .rst(rst),
@@ -1065,6 +1067,8 @@ module five_sipp_esr_core
     .csr_we(csr_we_eff && is_trig_csr),
     .csr_wdata(dbg_mode ? dbg_ar_wdata : csr_wval),
     .chk_valid(trig_chk_valid),
+    .chk_ldst_ok(trig_ldst_ok),
+    .chk_umode(cur_priv == 2'b00),
     .chk_pc(idex_pc),
     .chk_mem_re(trig_mem_re),
     .chk_mem_we(trig_mem_we),

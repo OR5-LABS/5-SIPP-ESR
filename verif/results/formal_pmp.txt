@@ -10,7 +10,12 @@ and triggers. The rules are modelled a second time from the privileged specifica
   C  a denied fetch, load, store or atomic makes no data-bus access, in either beat; every
      data-bus access that is made is allowed by the rules
   D  an instruction with an access fault writes no register
-  E  a denied fetch changes no CSR and does not execute MRET
+  E  a denied fetch changes no CSR
+CORRECTION: this file used to say here "and does not execute MRET". That was wrong. The property
+tested a condition that is always true for a denied fetch, not the MRET input of the CSR file. RTL
+94d27e5 has the bug: in M-mode, an MRET in a word whose fetch a locked entry denies still changed
+mstatus and the privilege mode before the fault was taken. Later RTL is fixed (see git log), and the
+property now looks at the CSR file's own inputs.
 Instructions and accesses that span two words are included.
 
 Assumptions: mseccfg stays 0, so Smepmp is NOT covered. The external debugger is quiet. Memories
