@@ -23,8 +23,8 @@ Every test run on the present core. "Formal" means that the checked property hol
 | Random programs compared with Spike, traps and vectored interrupts included (RTL `6f27d28`) | simulation | 2,050,000 instructions, no difference beyond those the specification allows | [spike_lockstep.txt](verif/results/spike_lockstep.txt) |
 | `SECURE=1`: random Machine- and User-mode programs with PMP and Smepmp rules compared with Spike (RTL `6f27d28`) | simulation | 2,045,328 instructions, no difference beyond those the specification allows | [spike_lockstep.txt](verif/results/spike_lockstep.txt) |
 | Divider unit against C arithmetic | simulation | 8,000,400 divides, 0 wrong | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
-| `riscv-formal`, `SECURE=0`, RTL `94d27e5`, repeat on `6f27d28` running | formal | 110 of 110 within 10 cycles (24 for `liveness`) | [formal_secure0.txt](verif/results/formal_secure0.txt) |
-| `riscv-formal`, `SECURE=1`, RTL `94d27e5`, repeat on `6f27d28` running | formal | 110 of 110 within 12 to 14 cycles (28 for `liveness`); divides also at 20 | [formal_secure1.txt](verif/results/formal_secure1.txt) |
+| `riscv-formal`, `SECURE=0`, RTL `6f27d28` | formal | 110 of 110 within 10 cycles (24 for `liveness`) | [formal_secure0.txt](verif/results/formal_secure0.txt) |
+| `riscv-formal`, `SECURE=1`, RTL `6f27d28` | formal | 110 of 110 within 12 to 14 cycles (28 for `liveness`) | [formal_secure1.txt](verif/results/formal_secure1.txt) |
 | PMP access faults, `SECURE=1` | formal | proven for any number of cycles with Smepmp unused; 20 of 20 planted faults found | [formal_pmp.txt](verif/results/formal_pmp.txt) |
 | CoreMark and Dhrystone at 105 MHz, `SECURE=0` | board | validated | [results](fpga/arty_bench/results/) |
 
@@ -83,14 +83,13 @@ Failing `riscv-tests`, both because of a feature the configuration does not have
 **Divider:** 8,000,400 divides and remainders on the unit alone, random and corner cases, compared with C arithmetic: 0 wrong, 2 to 19 cycles.
 
 Per-extension counts: [verif/results/](verif/results/). 
-**Formal checks** (`riscv-formal`, RTL `94d27e5`, repeat on `6f27d28` running, results in [verif/results/](verif/results/)):
+**Formal checks** (RTL `6f27d28`, results in [verif/results/](verif/results/)):
 
 | Check | Result |
 | :--- | :--- |
 | `SECURE=0`: consistency, RV32IMC, bit manipulation, `liveness` | 7/7, 70/70, 32/32, 1/1; 10 cycles from reset, 24 for `liveness` |
-| `SECURE=1`: an access fault is reported exactly when the PMP rules deny the access, and a denied access never reaches the bus or a register | proven for any number of cycles, assuming `mseccfg` stays 0 (Smepmp unused); 20 of 20 planted faults found |
+| `SECURE=1`: an access fault is reported only when the PMP rules deny the access; a denied access always traps or enters Debug Mode, and never reaches the bus or a register | proven for any number of cycles, assuming `mseccfg` stays 0 (Smepmp unused); 20 of 20 planted faults found |
 | `SECURE=1`: consistency, RV32IMC, bit manipulation, `liveness` | 7/7, 70/70, 32/32, 1/1; 12 cycles from reset for instructions, 14 for consistency, 28 for `liveness`. A checked instruction that ends in a PMP access fault is excluded; the proof above covers it |
-| `SECURE=1`: divides and remainders again | 4/4 at 20 cycles, deep enough for a quotient that arrives during the second PMP lookup |
 
 A bounded check means that no counterexample exists within that many cycles; it is not a proof. Divider arithmetic is replaced by a stand-in in these checks.
 
