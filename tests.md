@@ -4,7 +4,7 @@
 **Target Architecture:** `RV32IMACB + Zicsr + Zbc + PMP`  
 **Pipeline Microarchitecture:** 5-Stage Classic In-Order Pipeline (Fetch, Decode, Execute, Memory, Writeback)   
 **Target FPGA Platform:** Digilent Arty A7-100T (`xc7a100tcsg324-1`)  
-**Verification References:** `riscv-tests`, `riscv-arch-test` v2.7.4 (results recorded below) and an RVFI trace monitor  
+**Verification References:** `riscv-tests` (`d11abcf`), RISC-V certification tests (`riscv-arch-test` `ff048d2`, Sail 0.17.1), random lockstep against an instruction-set model, `riscv-formal` (bounded) and an RVFI trace monitor  
 **Verification Harness:** Automated deterministic regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
 **Overall Verification Verdict:** **PASS** (all regression targets; recorded upstream ISA test and `riscv-arch-test` results from RTL simulation, with CoreMark and Dhrystone measured on the Arty A7-100T FPGA)  
 
@@ -16,7 +16,7 @@
 | :--- | :--- | :--- | :--- | :---: |
 | **Microarchitecture** | Exact instruction decode and execution without illegal traps on valid instructions; trap `mcause=2` on unsupported opcodes. | Verilator / Icarus Verilog RTL simulation | Zero pipeline bubbles on bypassable paths; deterministic retirement across all states; zero structural deadlocks. | **PASS** |
 | **Instruction Latency** | Cycle latency must equal specified pipeline budget (+/- 0.00 cyc variance under 0-wait memory). | Cycle-accurate RTL trace inspection | Integer ALU=1 cyc, RAW chain bypassed=1 cyc, Branches=1 cyc (not taken), Loads=1 cyc. | **PASS** |
-| **Architectural Compliance** | Compliance with the ratified RISC-V specifications. | Official upstream `riscv-tests` and `riscv-arch-test` v2.7.4 suites | Every executed test passes against the upstream reference signature (arch-test) or writes `1` to `tohost` (riscv-tests); skips and failures are listed in §3. | **PASS** |
+| **Architectural Compliance** | Compliance with the ratified RISC-V specifications. | Upstream `riscv-tests` and the current RISC-V certification tests (`riscv-arch-test`) | Every executed test passes against the upstream reference signature (arch-test) or writes `1` to `tohost` (riscv-tests); skips and failures are listed in §3. | **PASS** |
 | **RVFI Trace Check** | Step-by-step verification of architectural register and PC updates upon retirement. | RISC-V Formal Interface (RVFI) trace monitor (simulation) | Continuous assertion over the RVFI retirement trace during simulation. No formal proof (riscv-formal / SymbiYosys) yet. | **PASS** |
 | **In-System Run-Control** | Halt, single-step, resume, and inspect registers/memory via standard debugger without bus freeze. | RISC-V Debug Module (0.13) DTM/DM testbench | Halt, resume, single-step, register/CSR and memory access checks pass in simulation. No OpenOCD/GDB session yet. | **PASS** |
 | **Negative Controls & Fault Injection** | Engineered faults and negative controls must be detected and trapped reliably without silent data corruption. | Directed fault injection testbenches | Each negative control is detected (corrupted test fails; protection violations trap with the expected `mcause`). | **PASS** |
@@ -45,38 +45,22 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 
 ## 3. RISC-V ISA and Architecture Test Suites
 
-The core is verified against the upstream RISC-V compliance test suites adapted for bare-metal simulation. Every executed test is required to write `1` to the `tohost` register upon successful completion without pipeline exceptions:
+RTL simulation (Verilator) of the final RTL, commit `94d27e5`, in both configurations.
 
-| Suite / Category | Tests Executed | Tests Passed | Tests Failed | Tests Skipped | Pass Rate (Executed) | Overall Verdict |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Upstream `riscv-tests` Compliance** | **217** | **217** | **0** | **1** | **100.0%** | **PASS** |
+| Suite | `SECURE=0` | `SECURE=1` |
+| :--- | :---: | :---: |
+| **Certification tests**, `riscv-arch-test` `ff048d2`, expected results from Sail 0.17.1 | **188/188** | **268/268** |
+| **`riscv-tests`** `d11abcf` (rv32ui, um, ua, uc, uzba, uzbb, uzbc, uzbs, uzicond, uzcb, mi) | 111/113 | 112/113 |
+| **Random lockstep** against an independent instruction-set model | 2,000,000 instructions, 0 mismatches | 2,000,000 instructions, 0 mismatches |
 
-### Architectural Justification of Excluded / Skipped Tests
+Failing `riscv-tests`, both because of a feature the configuration does not have:
 
-Tests skipped by the test harness represent documented microarchitectural design boundaries (e.g., Harvard read-only instruction memory, omitting unprivileged CSRs on microcontrollers, or hardware handling of misaligned accesses) rather than test failures:
+- `rv32mi/zicntr` (both configurations): the optional user-level counters `cycle` and `instret` (Zicntr) are not implemented; reading them raises an illegal-instruction exception. The machine counters `mcycle` and `minstret` are.
+- `rv32mi/pmpaddr` (`SECURE=0` only): there is no PMP in this configuration.
 
-| Test Name | Reason for Exclusion / Architectural Profile Scope |
-| :--- | :--- |
-| `default:rv32mi/pmpaddr` | Default build has SECURE=0 (PMP disabled); passes in secure configuration |
+**Divider:** 8,000,400 divides and remainders on the unit alone, random and corner cases, compared with C arithmetic: 0 wrong, 2 to 19 cycles.
 
----
-
-### riscv-arch-test (v2.7.4)
-
-Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite), run on the RTL in simulation (recorded results). Suites run: I, M, C, privilege, Zifencei.
-
-| Suite | Executed | Passed | Failed | Skipped |
-| :--- | :---: | :---: | :---: | :---: |
-| I | 38 | 38 | 0 | 0 |
-| M | 8 | 8 | 0 | 0 |
-| C | 27 | 27 | 0 | 0 |
-| privilege | 16 | 16 | 0 | 0 |
-| Zifencei | 1 | 1 | 0 | 0 |
-| **Total** | **90** | **90** | **0** | **0** |
-
-**Not covered by this suite version:** A (atomics), B/Zb\*/Zcb and the custom extensions have no tests in riscv-arch-test v2.7.4 and are not covered by this suite version.
-
-- The five `misalign-{lw,lh,lhu,sh,sw}-01` tests use the hardware-misaligned expected values (the core completes misaligned accesses with a second beat in MEM).
+**Not covered:** the certification tests have none for Smepmp, triggers, debug or `USER_TRAPS=1`. The lockstep model was written for this project. Per-extension counts: [verif/results/](verif/results/). Bounded formal checks (`riscv-formal`) are in the same folder, with the commit they were run on.
 
 ---
 
@@ -84,11 +68,11 @@ Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite)
 
 All performance numbers reported below represent **measured execution values** taken from runs on the Digilent Arty A7-100T FPGA. Workloads not implemented in the repository repertoire are explicitly marked as *Not in bare-metal test repertoire*:
 
-### Current core (FPGA, Arty A7-100T, 105 MHz, RTL commit `1a20409`)
+### Current core (FPGA, Arty A7-100T, 105 MHz, RTL commit `94d27e5`)
 
 | Benchmark | Flags (GCC 14.2, `rv32im_zicsr`, `ilp32`) | Score |
 | :--- | :--- | :---: |
-| **CoreMark 1.0** | `-O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | **3.590 CoreMark/MHz** (377.0 CoreMark) |
+| **CoreMark 1.0** | `-O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | **3.658 CoreMark/MHz** (384.2 CoreMark) |
 | **Dhrystone 2.1** (500,000 runs) | `-O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2` | **1.724 DMIPS/MHz** (181.1 DMIPS) |
 
 Benchmark SoC, firmware sources and board logs: `fpga/arty_bench/`. The previous version scored 3.600 CoreMark/MHz at 40 MHz (144.0 CoreMark).
@@ -129,17 +113,17 @@ Benchmark SoC, firmware sources and board logs: `fpga/arty_bench/`. The previous
 
 ## 6. Physical FPGA Implementation & Resource Characterization (Digilent Arty A7-100T)
 
-> Core alone (default configuration), from the 105 MHz implementation of the benchmark design. RTL commit `1a20409`.
+> Core alone (default configuration), from the 105 MHz implementation of the benchmark design. RTL commit `94d27e5`.
 
 Synthesized and characterized with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`):
 
 | Resource Metric | Hardware Allocation | Utilization Details | Fits Target |
 | :--- | :---: | :--- | :---: |
-| **Slice LUTs** | **5,214** | 4,976 Logic, 238 Memory LUTs / LUTRAM | **PASS** |
-| **Flip-Flops (Registers)** | **1,943** | Dedicated sequential registers | **PASS** |
+| **Slice LUTs** | **5,319** | 5,065 Logic, 254 Memory LUTs / LUTRAM | **PASS** |
+| **Flip-Flops (Registers)** | **1,937** | Dedicated sequential registers | **PASS** |
 | **DSP Slices (DSP48E1)** | **4** | Dedicated DSP hardware multiply/accumulate blocks | **PASS** |
 | **Block RAM (BRAM)** | **0** | Embedded Block RAM allocation | **PASS** |
-| **Total LUT Utilization** | **8.2%** | Percentage of available Artix-7 100T resources | **PASS** |
+| **Total LUT Utilization** | **8.4%** | Percentage of available Artix-7 100T resources | **PASS** |
 
 ---
 

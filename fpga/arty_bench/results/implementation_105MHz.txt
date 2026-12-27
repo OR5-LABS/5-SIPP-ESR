@@ -1,5 +1,5 @@
-RTL commit 1a20409, xc7a100tcsg324-1, Vivado 2023.2, 105 MHz
-RESULT clk=105MHz mode=full WNS=0.004 WHS=0.083
+RTL commit 94d27e5, xc7a100tcsg324-1, Vivado 2023.2, 105 MHz
+RESULT clk=105MHz mode=full WNS=0.012 WHS=0.048
 
 | Design Timing Summary
 | ---------------------
@@ -7,8 +7,8 @@ RESULT clk=105MHz mode=full WNS=0.004 WHS=0.083
 
     WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
     -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
-      0.004        0.000                      0                 8042        0.083        0.000                      0                 8042        3.000        0.000                       0                  2438  
+      0.012        0.000                      0                 8167        0.048        0.000                      0                 8167        3.000        0.000                       0                  2448  
 
 |    Instance    |         Module        | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
-| arty_top       |                 (top) |       5277 |       5039 |     238 |    0 | 2078 |     24 |      0 |          4 |
-|     u_core     |    five_sipp_esr_core |       5214 |       4976 |     238 |    0 | 1943 |      0 |      0 |          4 |
+| arty_top       |                 (top) |       5383 |       5129 |     254 |    0 | 2072 |     24 |      0 |          4 |
+|     u_core     |    five_sipp_esr_core |       5319 |       5065 |     254 |    0 | 1937 |      0 |      0 |          4 |

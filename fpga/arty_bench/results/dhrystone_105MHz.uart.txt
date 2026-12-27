@@ -23,7 +23,7 @@ Str_1_Loc:           DHRYSTONE PROGRAM, 1'ST STRING
 Str_2_Loc:           DHRYSTONE PROGRAM, 2'ND STRING
 
 Runs             : 500000
-Cycles           : 165000078
+Cycles           : 165000069
 Compiler Flags   : -march=rv32im_zicsr -O3 -fno-inline -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2
 Correct operation validated
 DMIPS/MHz        : 1.724

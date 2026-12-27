@@ -47,12 +47,12 @@ A compact **RV32IMACB** core written in SystemVerilog. Built around a 5-stage in
 
 ## Resource Utilization
 
-Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-1`, slowest speed grade) at 105 MHz, timing met (WNS +0.004 ns, WHS +0.083 ns).
+Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-1`, slowest speed grade) at 105 MHz, timing met (WNS +0.012 ns, WHS +0.048 ns).
 
 | Configuration | LUTs | Registers | BRAM | DSP |
 | :--- | :---: | :---: | :---: | :---: |
-| **Core, default** (`RV32IMACB`, M-mode) | 5,214 | 1,943 | 0 | 4 |
-| Whole benchmark design (core, 96 KB RAM, UART) | 5,277 | 2,078 | 24 | 4 |
+| **Core, default** (`RV32IMACB`, M-mode) | 5,319 | 1,937 | 0 | 4 |
+| Whole benchmark design (core, 96 KB RAM, UART) | 5,383 | 2,072 | 24 | 4 |
 
 The `SECURE` configuration has not been implemented on the FPGA yet. Report: [implementation_105MHz.txt](fpga/arty_bench/results/implementation_105MHz.txt).
 
@@ -60,11 +60,11 @@ The `SECURE` configuration has not been implemented on the FPGA yet. Report: [im
 
 ## Benchmark Metrics
 
-Measured on the **Arty A7-100T** at 105 MHz (RTL commit `1a20409`), code and data in on-chip block RAM, GCC 14.2.0, `rv32im_zicsr`.
+Measured on the **Arty A7-100T** at 105 MHz (RTL commit `94d27e5`), code and data in on-chip block RAM, GCC 14.2.0, `rv32im_zicsr`.
 
 | Benchmark | Score | At 105 MHz | Previous version, at 40 MHz |
 | :--- | :---: | :---: | :---: |
-| **CoreMark 1.0** (5,250 iterations, 13.9 s) | **3.590 CoreMark/MHz** | 377.0 CoreMark | 3.600 (144.0) |
+| **CoreMark 1.0** (5,250 iterations, 13.7 s) | **3.658 CoreMark/MHz** | 384.2 CoreMark | 3.600 (144.0) |
 | **Dhrystone 2.1** (500,000 runs, no inlining) | **1.724 DMIPS/MHz** | 181.1 DMIPS | 1.678 (67.1 DMIPS) |
 
 The CoreMark sources are the unmodified EEMBC files. Board output: [CoreMark](fpga/arty_bench/results/coremark_105MHz.uart.txt), [Dhrystone](fpga/arty_bench/results/dhrystone_105MHz.uart.txt). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). Compiler flags are in tests.md; scores built with other flags or memory systems are not directly comparable.

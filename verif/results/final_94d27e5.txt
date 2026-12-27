@@ -1,0 +1,15 @@
+Final checks of 5-SIPP-ESR, RTL commit 94d27e5, 27 December 2026, Verilator simulation
+
+Random lockstep (own instruction-set model, 200 seeds x 10,000 instructions):
+SECURE=1: OK seeds 3000000..3000199: 2000000 instructions matched, 3348798 cycles, 65609 traps, 9145 interrupts
+SECURE=0: OK seeds 2000000..2000199: 2000000 instructions matched, 2986350 cycles, 66012 traps, 8347 interrupts
+
+riscv-tests d11abcf (rv32ui um ua uc uzba uzbb uzbc uzbs uzicond uzcb mi), code = value written to tohost:
+SECURE=0: PASS 111  FAIL: rv32mi-pmpaddr (code 3), rv32mi-zicntr (code 5)
+SECURE=1: PASS 112  FAIL: rv32mi-zicntr (code 5)
+zicntr: Zicntr is not implemented. pmpaddr: no PMP with SECURE=0.
+
+Divider unit alone, compared with C arithmetic:
+8000400 divides, 0 wrong, latency 2..19
+
+Certification: act_secure0.txt, act_secure1.txt

@@ -1,6 +1,6 @@
 2K performance run parameters for coremark.
 CoreMark Size    : 666
-Total ticks      : 1462077512
+Total ticks      : 1434918583
 Total time (secs): 13
 Iterations/Sec   : 403
 Iterations       : 5250
@@ -14,4 +14,4 @@ seedcrc          : 0xe9f5
 [0]crcfinal      : 0x53a5
 Correct operation validated. See README.md for run and reporting rules.
 Core clock (Hz)  : 105000000
-CoreMark/MHz     : 3.590
+CoreMark/MHz     : 3.658
