@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/CoreMark%2FMHz-3.66-0969da" alt="CoreMark/MHz"/>
   <img src="https://img.shields.io/badge/DMIPS%2FMHz-1.72-0969da" alt="DMIPS/MHz"/>
   <img src="https://img.shields.io/badge/Artix--7-105%20MHz-0969da" alt="Artix-7 clock"/>
-  <img src="https://img.shields.io/badge/Certification-268%2F268-2ea44f" alt="Certification"/>
+  <img src="https://img.shields.io/badge/riscv--arch--test-268%2F268-2ea44f" alt="riscv-arch-test"/>
   <img src="https://img.shields.io/badge/License-MIT-lightgrey" alt="License"/>
 </p>
 
@@ -45,12 +45,12 @@
 ## Features
 
 - **5-Stage Pipelined Execution:** Single-issue `IF → ID → EX → MEM → WB` execution with full operand forwarding and hazard detection
-- **Full Standard Extension Coverage:** Complete support for `I`, `M`, `A`, `C`, `B` (`Zba`/`Zbb`/`Zbs`), `Zbc`, `Zicond`, `Zcb`, `Zicsr`, and `Zifencei`
+- **Standard extensions:** `I`, `M`, `A`, `C`, `B` (`Zba`/`Zbb`/`Zbs`), `Zbc`, `Zicond`, `Zcb`, `Zicsr`, and `Zifencei`
 - **Dynamic Branch Prediction:** 512-entry gshare pattern history table, 128-entry BTB, and 8-entry return address stack
 - **Two-Tier Trust Model (`SECURE` Build):** Optional `SECURE` build adds User privilege mode, an 8-region Physical Memory Protection (PMP) unit with **Smepmp** (`MML`, `MMWP`, `RLB`), with instruction, load and store checks. User-level trap delegation (the withdrawn `N` draft) is a separate option, off by default
 - **Hardware-Resolved Misalignment:** Unaligned loads and stores are handled natively in hardware
 - **RISC-V External Debug & Triggers:** JTAG DTM + Debug Module (0.13 spec) and `Sdtrig` (`mcontrol6`) execution breakpoints and data watchpoints
-- **Real-Time Ready:** Turnkey FreeRTOS port with preemptive multitasking and context switching
+- **FreeRTOS:** port with preemptive multitasking, tested in simulation
 - **Clean Synthesizable RTL:** Pure SystemVerilog with no proprietary IP, simulated with Verilator and Icarus Verilog and run on the Digilent Arty A7-100T
 
 ---
@@ -86,7 +86,7 @@ Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg
 
 | Method | Result |
 | :--- | :--- |
-| RISC-V certification tests (`riscv-arch-test`, Sail reference) | **188 / 188**; `SECURE=1` **268 / 268** |
+| RISC-V architecture tests (`riscv-arch-test`, Sail reference) | **188 / 188**; `SECURE=1` **268 / 268** |
 | Random-instruction lockstep against a reference model | 2 million instructions per configuration, 0 mismatches |
 | Bounded formal verification (`riscv-formal`) | **110 / 110** checks; `SECURE=1` **110 / 110** |
 | PMP access faults, `SECURE=1` | proven for any number of cycles (Smepmp unused) |
@@ -173,7 +173,7 @@ For in depth results and per-test details: **[tests.md](tests.md)**.
 ├── Makefile                    top-level build & test entry point
 ├── build.sh                    fine-grained simulation & test driver
 ├── run_tests.sh                automated regression runner (checks against tests/expected.txt)
-├── tests.md                    comprehensive verification & test report
+├── tests.md                    verification and test report
 ├── rtl/
 │   ├── five_sipp_esr_core.sv       5-stage pipeline, forwarding, branch predictor
 │   ├── five_sipp_esr_soc.sv        minimal SoC wrapper (IMEM, DMEM, CLINT, UART)

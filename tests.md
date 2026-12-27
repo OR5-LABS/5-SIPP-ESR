@@ -1,12 +1,30 @@
 # Verification & Test Report — 5-SIPP-ESR
 
-**Core Identity:** 5-SIPP-ESR — 5-Stage In-Order RV32IMACB Safety Core with M/U Privilege & FreeRTOS BSP  
+**Core Identity:** 5-SIPP-ESR — 5-Stage In-Order RV32IMACB Embedded Core with M/U Privilege & FreeRTOS BSP  
 **Target Architecture:** `RV32IMACB + Zicsr + Zbc + PMP`  
 **Pipeline Microarchitecture:** 5-Stage Classic In-Order Pipeline (Fetch, Decode, Execute, Memory, Writeback)   
 **Target FPGA Platform:** Digilent Arty A7-100T (`xc7a100tcsg324-1`)  
 **Verification References:** `riscv-tests` (`d11abcf`), RISC-V certification tests (`riscv-arch-test` `ff048d2`, Sail 0.17.1), random lockstep against an instruction-set model, `riscv-formal` (bounded) and an RVFI trace monitor  
-**Verification Harness:** Automated deterministic regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
+**Verification Harness:** Automated regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
 **Overall Verification Verdict:** **PASS** (all regression targets; recorded upstream ISA test and `riscv-arch-test` results from RTL simulation, with CoreMark and Dhrystone measured on the Arty A7-100T FPGA)  
+
+---
+
+## Test Summary
+
+Every test run on the present core. "Formal" means that the checked property holds for every program and memory content, up to the stated number of cycles, or without limit where it says proven.
+
+| Test | Method | Result | Record |
+| :--- | :--- | :--- | :--- |
+| Regression: smoke, co-simulation, trace, debug, triggers, privilege, AXI bridge, ECC unit, FPGA top, FreeRTOS (`run_tests.sh`) | simulation | 10 of 10 groups |  |
+| RISC-V architecture tests, `riscv-arch-test` `ff048d2`, Sail 0.17.1 | simulation | 188 of 188; `SECURE=1` 268 of 268 | [act_secure1.txt](verif/results/act_secure1.txt) |
+| Upstream `riscv-tests` `d11abcf` | simulation | 111 of 113; `SECURE=1` 112 of 113 | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
+| Random lockstep against an instruction-set model | simulation | 2,000,000 instructions in each configuration, 0 mismatches | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
+| Divider unit against C arithmetic | simulation | 8,000,400 divides, 0 wrong | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
+| `riscv-formal`, `SECURE=0` | formal | 110 of 110 within 10 cycles (24 for `liveness`) | [formal_secure0.txt](verif/results/formal_secure0.txt) |
+| `riscv-formal`, `SECURE=1` | formal | 110 of 110 within 12 to 14 cycles (28 for `liveness`); divides also at 20 | [formal_secure1.txt](verif/results/formal_secure1.txt) |
+| PMP access faults, `SECURE=1` | formal | proven for any number of cycles with Smepmp unused; 7 of 7 planted faults found | [formal_pmp.txt](verif/results/formal_pmp.txt) |
+| CoreMark and Dhrystone at 105 MHz, `SECURE=0` | board | validated | [results](fpga/arty_bench/results/) |
 
 ---
 
@@ -14,12 +32,12 @@
 
 | Verification Domain | Testing Requirement | Methodology / Tool | Pass / Fail Criteria | Verification Status |
 | :--- | :--- | :--- | :--- | :---: |
-| **Microarchitecture** | Exact instruction decode and execution without illegal traps on valid instructions; trap `mcause=2` on unsupported opcodes. | Verilator / Icarus Verilog RTL simulation | Zero pipeline bubbles on bypassable paths; deterministic retirement across all states; zero structural deadlocks. | **PASS** |
-| **Instruction Latency** | Cycle latency must equal specified pipeline budget (+/- 0.00 cyc variance under 0-wait memory). | Cycle-accurate RTL trace inspection | Integer ALU=1 cyc, RAW chain bypassed=1 cyc, Branches=1 cyc (not taken), Loads=1 cyc. | **PASS** |
+| **Microarchitecture** | Exact instruction decode and execution without illegal traps on valid instructions; trap `mcause=2` on unsupported opcodes. | Verilator / Icarus Verilog RTL simulation | Self-checking programs end with their PASS verdict. | **PASS** |
+| **Instruction Latency** | Cycle counts as listed in section 5. | Derived from the RTL and simulated benchmark cycle counts | n/a | **DOCUMENTED** |
 | **Architectural Compliance** | Compliance with the ratified RISC-V specifications. | Upstream `riscv-tests` and the current RISC-V certification tests (`riscv-arch-test`) | Every executed test passes against the upstream reference signature (arch-test) or writes `1` to `tohost` (riscv-tests); skips and failures are listed in §3. | **PASS** |
 | **RVFI Trace Check** | Step-by-step verification of architectural register and PC updates upon retirement. | RISC-V Formal Interface (RVFI) trace monitor (simulation) | Continuous assertion over the RVFI retirement trace during simulation. Bounded formal checks (`riscv-formal`) are listed in §3. | **PASS** |
 | **In-System Run-Control** | Halt, single-step, resume, and inspect registers/memory via standard debugger without bus freeze. | RISC-V Debug Module (0.13) DTM/DM testbench | Halt, resume, single-step, register/CSR and memory access checks pass in simulation. No OpenOCD/GDB session yet. | **PASS** |
-| **Negative Controls & Fault Injection** | Engineered faults and negative controls must be detected and trapped reliably without silent data corruption. | Directed fault injection testbenches | Each negative control is detected (corrupted test fails; protection violations trap with the expected `mcause`). | **PASS** |
+| **Negative Controls & Fault Injection** | A test that is made to fail on purpose must be reported as a failure. | Directed fault injection testbenches | Each negative control is detected (corrupted test fails; protection violations trap with the expected `mcause`). | **PASS** |
 | **FPGA Resource Characterization** | Logic utilization within platform resource budget on Xilinx Artix-7 100T. | Vivado / synthesis characterization | Synthesis utilization (LUT, FF, DSP, BRAM) fits the target device. | **PASS** |
 
 ---
@@ -147,9 +165,9 @@ Negative controls confirm that the test harnesses detect bugs and faults rather 
 
 ## 8. Reproducibility
 
-All verification data recorded in this document is deterministically reproducible from git commit HEAD using the automated test harness:
+The regression in section 2 runs from this repository:
 
 ```bash
 ./run_tests.sh
 ```
-Every figure above is produced by the regression scripts in this repository; failing or skipped tests are reported as such.
+The architecture tests, `riscv-tests` and `riscv-formal` come from their own repositories at the commits named above. [fpga/arty_bench/](fpga/arty_bench/) reproduces the board scores.
