@@ -27,9 +27,9 @@ module five_sipp_esr_core
   // aligned PCs can't alias a neighbouring compressed instruction into a false
   // BTB hit. Set BPRED=0 for the static predict-not-taken baseline. See GAPS.md.
   parameter bit              BPRED     = 1,
-  parameter int unsigned     BHT_BITS  = 8,   // 2^8 = 256 2-bit counters
+  parameter int unsigned     BHT_BITS  = 9,   // 2^9 = 512 2-bit counters
   parameter int unsigned     BTB_BITS  = 7,   // 2^7 = 128 direct-mapped entries
-  parameter int unsigned     GHR_BITS  = 8,   // global history length
+  parameter int unsigned     GHR_BITS  = 4,   // global history length
   // SECURE=1 adds User privilege mode (misa U) + an 8-region PMP (M/U memory
   // isolation on the 5-stage fetch + load/store paths) + RV32 'N' user-level
   // traps (ustatus/uie/utvec/uepc/ucause/utval/uscratch/uip + URET + medeleg

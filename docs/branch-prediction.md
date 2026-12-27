@@ -10,9 +10,9 @@ major contributor to the core's throughput.
   targets of previously-taken control-flow instructions, so the target is known
   in the fetch stage. The index is **halfword-granular** (it includes `pc[1]`)
   so compressed (16-bit) instructions do not alias in the BTB.
-- **gshare direction predictor.** A table of 2-bit saturating counters indexed
-  by the fetch PC XOR-ed with a global branch-history register, predicting
-  taken / not-taken for conditional branches.
+- **gshare direction predictor.** A table of 512 two-bit saturating counters indexed
+  by the fetch PC XOR-ed with the outcomes of the last four branches, predicting
+  taken / not-taken for conditional branches (`BHT_BITS`, `GHR_BITS`).
 - **RAS — Return Address Stack.** A small stack pushed on calls
   (`jal`/`jalr` writing `x1`/`x5`) and popped on returns, so function returns
   are predicted accurately without polluting the BTB.

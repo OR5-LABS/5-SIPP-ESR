@@ -123,7 +123,7 @@ Benchmark SoC, firmware sources and board logs: `fpga/arty_bench/`. The previous
 
 ### Microarchitectural Disclosures & Pipeline Hazards
 
-- **Pipeline Forwarding & Hazards:** Load-use single cycle interlock, EX/MEM and MEM/WB operand forwarding into EX, branch/JAL/JALR resolved in EX with a registered redirect, three bubbles on misprediction (256-entry gshare, 128-entry BTB, return address stack).
+- **Pipeline Forwarding & Hazards:** Load-use single cycle interlock, EX/MEM and MEM/WB operand forwarding into EX, branch/JAL/JALR resolved in EX with a registered redirect, three bubbles on misprediction (512-entry gshare, 128-entry BTB, return address stack).
 
 ---
 

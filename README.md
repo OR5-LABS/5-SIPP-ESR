@@ -22,7 +22,7 @@ A compact **RV32IMACB** core written in SystemVerilog. Built around a 5-stage in
 | :--- | :--- |
 | **ISA** | `RV32IMACB_Zicsr_Zbc` |
 | **Microarchitecture** | 5-stage in-order pipeline (`IF` → `ID` → `EX` → `MEM` → `WB`) with full forwarding |
-| **Branch Prediction** | 256-entry gshare + 128-entry BTB + 8-entry RAS |
+| **Branch Prediction** | 512-entry gshare + 128-entry BTB + 8-entry RAS |
 | **Privilege Modes** | Machine (M); optional User (U) in `SECURE` configuration |
 | **Security & Memory Protection** | 8-region PMP + Smepmp (`mseccfg`: MML, MMWP, RLB) |
 | **Reliability** | SECDED (39, 32) register file as a separate, unit-tested module; **the core does not use it yet** |
@@ -36,7 +36,7 @@ A compact **RV32IMACB** core written in SystemVerilog. Built around a 5-stage in
 
 - **5-Stage Pipelined Execution:** Single-issue `IF → ID → EX → MEM → WB` execution with full operand forwarding and hazard detection
 - **Full Standard Extension Coverage:** Complete support for `I`, `M`, `A`, `C`, `B` (`Zba`/`Zbb`/`Zbs`), `Zbc`, and `Zicsr`
-- **Dynamic Branch Prediction:** 256-entry gshare pattern history table, 128-entry BTB, and 8-entry return address stack
+- **Dynamic Branch Prediction:** 512-entry gshare pattern history table, 128-entry BTB, and 8-entry return address stack
 - **Two-Tier Trust Model (`SECURE` Build):** Optional `SECURE` build adds User privilege mode, an 8-region Physical Memory Protection (PMP) unit with **Smepmp** (`MML`, `MMWP`, `RLB`), and user-level trap delegation
 - **Hardware-Resolved Misalignment:** Unaligned loads and stores are handled natively in hardware
 - **RISC-V External Debug & Triggers:** JTAG DTM + Debug Module (0.13 spec) and `Sdtrig` (`mcontrol6`) execution breakpoints and data watchpoints
