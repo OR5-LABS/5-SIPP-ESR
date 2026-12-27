@@ -84,13 +84,14 @@ RTL commit `94d27e5`. All tests are simulations, except the two formal lines and
 | Upstream `riscv-tests` | 111 of 113; `SECURE=1` 112 of 113 |
 | Divider alone against C arithmetic | 8,000,400 divides, 0 wrong |
 | Bounded formal checks (`riscv-formal`), `SECURE=0` | 110 of 110 checks; no counterexample within 10 cycles from reset (24 for `liveness`) |
+| Bounded formal checks, `SECURE=1` | 110 of 110 checks; 12 to 14 cycles from reset (28 for `liveness`) |
 | Formal proof of the PMP access faults, `SECURE=1` | proven for any number of cycles, with Smepmp unused |
 | Repository regression, FreeRTOS included | all 10 groups pass |
 | Arty A7-100T | CoreMark and Dhrystone validated at 105 MHz (default configuration) |
 
 Certification tests: `riscv-arch-test` `ff048d2` with expected results from the Sail model 0.17.1; only what the core declares is selected. The lockstep model is an independent instruction-set simulator written for this project. Failing `riscv-tests` need features the configuration does not have; each is listed in [tests.md](tests.md).
 
-Not covered: the certification suite has no tests for Smepmp, triggers, debug and `USER_TRAPS=1`; the formal checks do not check divider arithmetic. The `SECURE` build has not been run on the board. The instruction checks for `SECURE=1` are in progress. Details and logs: [tests.md](tests.md), [verif/results/](verif/results/).
+Not covered: the certification suite has no tests for Smepmp, triggers, debug and `USER_TRAPS=1`; the formal checks do not check divider arithmetic. The `SECURE` build has not been run on the board. Details and logs: [tests.md](tests.md), [verif/results/](verif/results/).
 
 ---
 

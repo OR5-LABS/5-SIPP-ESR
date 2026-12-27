@@ -1,7 +1,13 @@
 riscv-formal c992aa6, bounded checks, 5-SIPP-ESR SECURE=1
-RTL commit 94d27e5, hash 4ac349e8111d8a41. Run in progress; the counts follow when it is finished.
+RTL commit 94d27e5, hash 4ac349e8111d8a41. Solver boolector.
+Result: 110 of 110 pass (7 consistency, 70 RV32IMC and 32 bit-manipulation instruction checks,
+liveness), and the 4 divide and remainder checks again at depth 20.
 
-First attempt, depth 10: 7 consistency checks passed, the first 7 instruction checks failed and
+PASS means: no counterexample within the depth, from reset, for any program and any memory
+contents. It is not an unbounded proof. Depth: 12 cycles for the instruction checks, 14 for the
+consistency checks (trigger cycle 11), 28 for liveness.
+
+First attempt, depth 10, stopped: 7 consistency checks passed, the first 7 instruction checks failed and
 the run was stopped:
   insn_add_ch0 FAIL 37
   insn_addi_ch0 FAIL 35
@@ -23,4 +29,125 @@ Corrected setup:
 - Depth 12 instead of 10 for the instruction checks: from reset, the first U-mode instruction
   can complete in cycle 11, so depth 10 could not have checked U-mode.
 - Not empty: with this restriction both an M-mode and a U-mode instruction without a trap are
-  reachable at the checked cycle (checked for add and lw so far).
+  reachable at the checked cycle (checked for add, beq, lw, sw, jalr and c.lw).
+
+Divides at depth 20: a quotient that arrives while the pipeline waits for the second PMP lookup,
+followed by another divide, becomes possible only from cycle 17, so depth 12 does not reach it. This
+situation exposed a bug in 3-SIPP-ESR. Here div, divu, rem and remu pass at depth 20, where it is
+reachable at the checked cycle.
+  insn_div_ch0 PASS 427   insn_divu_ch0 PASS 481   insn_rem_ch0 PASS 467   insn_remu_ch0 PASS 501
+
+Not covered: the arithmetic of multiply and divide (alternative operations); atomics; CSR contents;
+Zcb; Smepmp and triggers (writes to mseccfg and tdata1 are excluded); external debug; USER_TRAPS=1.
+
+check, result, CPU seconds
+causal_ch0 PASS 80
+cover PASS 100
+ill_ch0 PASS 78
+pc_bwd_ch0 PASS 35
+pc_fwd_ch0 PASS 212
+reg_ch0 PASS 84
+unique_ch0 PASS 62
+insn_add_ch0 PASS 133
+insn_addi_ch0 PASS 76
+insn_and_ch0 PASS 58
+insn_andi_ch0 PASS 61
+insn_auipc_ch0 PASS 70
+insn_beq_ch0 PASS 75
+insn_bge_ch0 PASS 93
+insn_bgeu_ch0 PASS 73
+insn_blt_ch0 PASS 90
+insn_bltu_ch0 PASS 64
+insn_bne_ch0 PASS 71
+insn_c_add_ch0 PASS 65
+insn_c_addi16sp_ch0 PASS 69
+insn_c_addi4spn_ch0 PASS 65
+insn_c_addi_ch0 PASS 64
+insn_c_and_ch0 PASS 57
+insn_c_andi_ch0 PASS 59
+insn_c_beqz_ch0 PASS 67
+insn_c_bnez_ch0 PASS 87
+insn_c_j_ch0 PASS 90
+insn_c_jal_ch0 PASS 65
+insn_c_jalr_ch0 PASS 57
+insn_c_jr_ch0 PASS 59
+insn_c_li_ch0 PASS 80
+insn_c_lui_ch0 PASS 46
+insn_c_lw_ch0 PASS 68
+insn_c_lwsp_ch0 PASS 69
+insn_c_mv_ch0 PASS 50
+insn_c_or_ch0 PASS 50
+insn_c_slli_ch0 PASS 75
+insn_c_srai_ch0 PASS 52
+insn_c_srli_ch0 PASS 54
+insn_c_sub_ch0 PASS 58
+insn_c_sw_ch0 PASS 82
+insn_c_swsp_ch0 PASS 59
+insn_c_xor_ch0 PASS 67
+insn_div_ch0 PASS 48
+insn_divu_ch0 PASS 48
+insn_jal_ch0 PASS 59
+insn_jalr_ch0 PASS 62
+insn_lb_ch0 PASS 59
+insn_lbu_ch0 PASS 59
+insn_lh_ch0 PASS 64
+insn_lhu_ch0 PASS 73
+insn_lui_ch0 PASS 48
+insn_lw_ch0 PASS 64
+insn_mul_ch0 PASS 52
+insn_mulh_ch0 PASS 52
+insn_mulhsu_ch0 PASS 50
+insn_mulhu_ch0 PASS 53
+insn_or_ch0 PASS 49
+insn_ori_ch0 PASS 55
+insn_rem_ch0 PASS 54
+insn_remu_ch0 PASS 45
+insn_sb_ch0 PASS 61
+insn_sh_ch0 PASS 90
+insn_sll_ch0 PASS 57
+insn_slli_ch0 PASS 50
+insn_slt_ch0 PASS 55
+insn_slti_ch0 PASS 58
+insn_sltiu_ch0 PASS 56
+insn_sltu_ch0 PASS 49
+insn_sra_ch0 PASS 60
+insn_srai_ch0 PASS 54
+insn_srl_ch0 PASS 56
+insn_srli_ch0 PASS 51
+insn_sub_ch0 PASS 59
+insn_sw_ch0 PASS 61
+insn_xor_ch0 PASS 51
+insn_xori_ch0 PASS 48
+insn_andn_ch0 PASS 54
+insn_bclr_ch0 PASS 54
+insn_bclri_ch0 PASS 52
+insn_bext_ch0 PASS 50
+insn_bexti_ch0 PASS 69
+insn_binv_ch0 PASS 48
+insn_binvi_ch0 PASS 52
+insn_bset_ch0 PASS 46
+insn_bseti_ch0 PASS 56
+insn_clmul_ch0 PASS 84
+insn_clmulh_ch0 PASS 60
+insn_clmulr_ch0 PASS 100
+insn_clz_ch0 PASS 138
+insn_cpop_ch0 PASS 97
+insn_ctz_ch0 PASS 86
+insn_max_ch0 PASS 88
+insn_maxu_ch0 PASS 86
+insn_min_ch0 PASS 110
+insn_minu_ch0 PASS 106
+insn_orc_b_ch0 PASS 101
+insn_orn_ch0 PASS 92
+insn_rev8_ch0 PASS 99
+insn_rol_ch0 PASS 138
+insn_ror_ch0 PASS 113
+insn_rori_ch0 PASS 122
+insn_sext_b_ch0 PASS 131
+insn_sext_h_ch0 PASS 87
+insn_sh1add_ch0 PASS 90
+insn_sh2add_ch0 PASS 90
+insn_sh3add_ch0 PASS 96
+insn_xnor_ch0 PASS 92
+insn_zext_h_ch0 PASS 87
+liveness_ch0 PASS 336

@@ -67,8 +67,8 @@ Failing `riscv-tests`, both because of a feature the configuration does not have
 | :--- | :--- |
 | `SECURE=0`: consistency, RV32IMC, bit manipulation, `liveness` | 7/7, 70/70, 32/32, 1/1; 10 cycles from reset, 24 for `liveness` |
 | `SECURE=1`: an access fault is reported exactly when the PMP rules deny the access, and a denied access never reaches the bus or a register | proven for any number of cycles, assuming `mseccfg` stays 0 (Smepmp unused); 7 of 7 planted faults found |
-| `SECURE=1`: consistency | 7/7 |
-| `SECURE=1`: instructions | in progress |
+| `SECURE=1`: consistency, RV32IMC, bit manipulation, `liveness` | 7/7, 70/70, 32/32, 1/1; 12 cycles from reset for instructions, 14 for consistency, 28 for `liveness`. A checked instruction that ends in a PMP access fault is excluded; the proof above covers it |
+| `SECURE=1`: divides and remainders again | 4/4 at 20 cycles, deep enough for a quotient that arrives during the second PMP lookup |
 
 A bounded check means that no counterexample exists within that many cycles; it is not a proof. Divider arithmetic is replaced by a stand-in in these checks.
 
