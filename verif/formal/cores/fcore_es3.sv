@@ -32,7 +32,11 @@ module fcore (
   always @(posedge clk) begin last <= imem_addr; have <= 1'b1; end
   assign imem_en = !have || rst || (imem_addr != last);
   assign halted = 1'b0;
-  three_sipp_es_core #(.BHT_BITS(2), .BTB_BITS(2)) u_core (
+  three_sipp_es_core #(
+`ifdef FV_COMPACT
+    .COMPACT(1'b1),
+`endif
+    .BHT_BITS(2), .BTB_BITS(2)) u_core (
     .clk, .rst, .imem_addr, .imem_rdata, .dmem_addr, .dmem_re, .dmem_we, .dmem_be, .dmem_wdata, .dmem_rdata,
     .retire_valid(), .retire_pc(), .retire_instr(), .retire_rd_we(), .retire_rd(), .retire_rd_val(),
     .cap_fault_o(), .cap_fault_addr_o());

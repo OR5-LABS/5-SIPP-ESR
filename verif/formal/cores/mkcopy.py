@@ -37,18 +37,23 @@ MUL = """  logic [31:0] alt_mul;
   endcase
 """
 DIV = """          result_q <= (a_q - alt_b) ^ (want_rem ? (alt_s ? 32'h8da68fa5 : 32'h3138d0e1) : (alt_s ? 32'h7f8529ec : 32'h10e8fd70));
-          done_q <= 1'b1; state <= S_IDLE;
+          alt_n <= alt_b[1:0]; if (alt_b[1:0] == 2'd0) begin done_q <= 1'b1; state <= S_IDLE; end else state <= S_DIV;
 """
 def altdiv(rel, start, sgn):
-    """the divider keeps its handshake and replaces the iteration"""
+    """The divider keeps its handshake and replaces the iteration. The latency depends on the
+    operands, as in the real unit: 0 to 3 cycles more than the shortest one (divisor bits 1:0;
+    division by zero is among the shortest, as it really is)."""
     load(rel); s = files[rel]
-    i = s.index("          if (div_by_zero || div_overflow || k[5]) begin"); end = "          end else state <= S_DIV;\n"
+    i = s.index("          if (div_by_zero || "); end = "          end else state <= S_DIV;\n"
     j = s.index(end, i) + len(end)
     s = s[:i] + A + DIV + "`else\n" + s[i:j] + E + s[j:]
+    a = "        S_DIV: begin\n"; b = "        S_FIN: begin\n"; assert s.count(a) == 1 and s.count(b) == 1
+    i = s.index(a) + len(a); j = s.index("        end\n\n" + b)
+    s = s[:i] + A + "          alt_n <= alt_n - 2'd1; if (alt_n == 2'd1) begin done_q <= 1'b1; state <= S_IDLE; end\n`else\n" + s[i:j] + E + s[j:]
     assert s.count(start) == 1
     s = s.replace(start, start + "\n" + A + f"          alt_b <= b; alt_s <= {sgn};\n" + E)
     d = "  logic            done_q;\n"; i = s.index(d)
-    files[rel] = s[:i] + A + "  logic [31:0] alt_b; logic alt_s;\n" + E + s[i:]
+    files[rel] = s[:i] + A + "  logic [31:0] alt_b; logic alt_s; logic [1:0] alt_n;\n" + E + s[i:]
 
 if core == "esr3":
     c, tree = "rtl/three_sipp_esr_core.sv", ["rtl"]

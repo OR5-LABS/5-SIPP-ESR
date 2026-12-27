@@ -1,0 +1,14 @@
+Can the riscv-formal checks fail? One bug planted in each core, OSS CAD Suite 2026-12-26
+
+Each bug changes one line of a copy of the RTL. The same check was then run on the unmodified RTL with
+the same settings (depth 12), so that the failure comes from the bug and from nothing else.
+
+core         RTL commit  configuration  planted bug                              check         with bug  without
+3-SIPP-EM    ea5b8c7     default        hazard on a late result ignored (rs1)    reg_ch0       FAIL      PASS
+3-SIPP-EN    9912394     default        hazard on a late result ignored          reg_ch0       FAIL      PASS
+3-SIPP-ES    26d79f6     default        hazard on a running divide ignored       reg_ch0       FAIL      PASS
+5-SIPP-ES    179ab18     default        load-use hazard ignored                  reg_ch0       FAIL      PASS
+3-SIPP-ESR   68a49c3     SECURE=0       branch direction inverted                insn_beq_ch0  FAIL      PASS
+
+FAIL means that a counterexample from reset was found, as expected. Five of five bugs were found.
+Seven more bugs were planted for the PMP proof of 5-SIPP-ESR, see formal_pmp.txt.
