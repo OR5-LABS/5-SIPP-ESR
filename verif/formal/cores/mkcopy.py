@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""mkcopy.py <esr3|em3|en3> <repo root> <out dir>
+"""mkcopy.py <esr3|em3|en3|es5> <repo root> <out dir>
 
 Makes a verification copy of a core's RTL for riscv-formal. The RVFI port of these cores
 reports compressed instructions in their expanded form, only the first word of an access and
 no memory access for atomics; EM and EN also report wrong source values for an access that
-crosses a word. They have no riscv-formal alternative arithmetic. The copy
-fills these gaps. Nothing under rtl/ is changed.
+crosses a word. 3-SIPP-ESR reports a source register for LUI, AUIPC and JAL.
+They have no riscv-formal alternative arithmetic. The copy fills these gaps. 5-SIPP-ES has no
+RVFI port: its copy only gets the alternative arithmetic, and fcore_es5.sv builds the trace. Nothing under rtl/ is changed.
 
 Everything that is added stands inside `ifdef RISCV_FORMAL. The script checks that: with the
 define off, the preprocessed copy must equal the preprocessed original, or it stops.
@@ -58,6 +59,10 @@ if core == "esr3":
     sub(c, "x_pc_wdata = (ex_trap || take_irq) ?", "x_pc_wdata = ex_trap ?")
     sub(c, ": redirect ? redirect_target : seq_nx;\n\n", ": (is_uret || d_is_mret) ? redirect_target : seq_nx;\n\n")
     sub(c, "        xw_mode    <= cur_priv;\n", "        xw_mode    <= cur_priv;   xw_raw <= fx_raw;\n")
+    # LUI, AUIPC and JAL read no register
+    r1 = "(fx_instr[6:0] == 7'h37 || fx_instr[6:0] == 7'h17 || fx_instr[6:0] == 7'h6f)"
+    sub(c, "        xw_rs1     <= rs1; ", f"        xw_rs1     <= {r1} ? 5'd0 : rs1; ")
+    sub(c, "        xw_rs1v    <= op1; ", f"        xw_rs1v    <= {r1} ? 32'd0 : op1; ")
     sub(c, "xw_rs2  <= d_uses_rs2 ? rs2 : 5'd0;", "xw_rs2  <= (d_uses_rs2 || (amo_valid && !is_lr)) ? rs2 : 5'd0;")
     sub(c, "xw_rs2v <= d_uses_rs2 ? op2 : 32'd0;", "xw_rs2v <= (d_uses_rs2 || (amo_valid && !is_lr)) ? op2 : 32'd0;")
     sub(c, "  assign rvfi_valid     = retire_valid;\n", """  // whole access: byte address, lanes counted from bit 0
@@ -103,13 +108,36 @@ elif core in ("em3", "en3"):
     m = "  wire        [63:0] mul_p   = {mul_hh[31:0], mul_ll[31:0]} + {{13{mul_mid[34]}}, mul_mid, 16'b0};\n"
     sub(c, m, A + MUL % "w_busy" + "  wire        [63:0] mul_p   = {alt_mul, alt_mul};\n`else\n" + m + E)
     altdiv("rtl/three_sipp_div.sv", "          a_q          <= a;", "is_signed")
+elif core == "es5":
+    c, tree = "rtl/core/five_sipp_es_core.sv", ["rtl"]
+    m = "  wire        [63:0] mul_p   = {mul_hh[31:0], mul_ll[31:0]} + {{13{mul_mid[34]}}, mul_mid, 16'b0};\n"
+    sub(c, m, A + """  logic [31:0] alt_mul;
+  always_ff @(posedge clk) if (!mem_stall) case (idex_ctrl.alu_op)
+    ALU_MULH  : alt_mul <= (ex_fwd_rs1 + ex_fwd_rs2) ^ 32'hf6583fb7;
+    ALU_MULHSU: alt_mul <= (ex_fwd_rs1 - ex_fwd_rs2) ^ 32'hecfbe137;
+    ALU_MULHU : alt_mul <= (ex_fwd_rs1 + ex_fwd_rs2) ^ 32'h949ce5e8;
+    default   : alt_mul <= (ex_fwd_rs1 + ex_fwd_rs2) ^ 32'h5876063e;
+  endcase
+  wire        [63:0] mul_p   = {alt_mul, alt_mul};
+`else
+""" + m + E)
+    d = "rtl/core/five_sipp_es_alu.sv"
+    m = "        if (by_zero || k[5]) state <= (want_rem && a_neg) ? S_NEG : S_DONE;\n        else                 state <= S_RUN;\n"
+    sub(d, m, A + """        result <= (alt_a - alt_b) ^ (want_rem ? (alt_s ? 32'h8da68fa5 : 32'h3138d0e1) : (alt_s ? 32'h7f8529ec : 32'h10e8fd70));
+        state  <= S_DONE;
+`else
+""" + m + E)
+    m = "        want_rem <= is_rem;\n"
+    sub(d, m, m + A + "        alt_a <= a; alt_b <= b; alt_s <= is_signed;\n" + E)
+    m = "  logic        neg, by_zero, want_rem, a_neg;\n"
+    sub(d, m, m + A + "  logic [31:0] alt_a, alt_b; logic alt_s;\n" + E)
 else: sys.exit("unknown core")
 
 shutil.rmtree(out, ignore_errors=True)
 for t in tree: shutil.copytree(f"{root}/{t}", f"{out}/{t}")
 for rel, s in files.items(): open(f"{out}/{rel}", "w").write(s)
 def pre(base, rel):
-    inc = [f"-I{base}/{d}" for d in ("rtl", "rtl/common", "shared/three_sipp_esr/rtl")]
+    inc = [f"-I{base}/{d}" for d in ("rtl", "rtl/common", "rtl/core", "shared/three_sipp_esr/rtl")]
     r = subprocess.run(["verilator", "-E", "-P", *inc, f"{base}/{rel}"], capture_output=True, text=True)
     if r.returncode: sys.exit(r.stderr)
     return [l.rstrip() for l in r.stdout.splitlines() if l.strip()]
