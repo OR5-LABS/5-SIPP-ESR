@@ -23,3 +23,4 @@ TOTAL 188/188 passed
 
 verif/tb/hint_test.S (compressed HINT encodings): PASS
 Smepmp, triggers, debug and USER_TRAPS=1 have no tests in this suite.
+Selection checked: 188 tests selected, 188 compiled, 188 run. No vector (V, Zv*) test is among them.
