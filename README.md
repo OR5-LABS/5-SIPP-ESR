@@ -20,7 +20,7 @@ A compact **RV32IMACB** core written in SystemVerilog. Built around a 5-stage in
 
 | | |
 | :--- | :--- |
-| **ISA** | `RV32IMACB_Zicsr_Zbc` |
+| **ISA** | `RV32IMACB_Zicsr_Zifencei_Zbc_Zicond_Zcb` |
 | **Microarchitecture** | 5-stage in-order pipeline (`IF` → `ID` → `EX` → `MEM` → `WB`) with full forwarding |
 | **Branch Prediction** | 512-entry gshare + 128-entry BTB + 8-entry RAS |
 | **Privilege Modes** | Machine (M); optional User (U) in `SECURE` configuration |
@@ -35,13 +35,13 @@ A compact **RV32IMACB** core written in SystemVerilog. Built around a 5-stage in
 ## Features
 
 - **5-Stage Pipelined Execution:** Single-issue `IF → ID → EX → MEM → WB` execution with full operand forwarding and hazard detection
-- **Full Standard Extension Coverage:** Complete support for `I`, `M`, `A`, `C`, `B` (`Zba`/`Zbb`/`Zbs`), `Zbc`, and `Zicsr`
+- **Full Standard Extension Coverage:** Complete support for `I`, `M`, `A`, `C`, `B` (`Zba`/`Zbb`/`Zbs`), `Zbc`, `Zicond`, `Zcb`, `Zicsr`, and `Zifencei`
 - **Dynamic Branch Prediction:** 512-entry gshare pattern history table, 128-entry BTB, and 8-entry return address stack
-- **Two-Tier Trust Model (`SECURE` Build):** Optional `SECURE` build adds User privilege mode, an 8-region Physical Memory Protection (PMP) unit with **Smepmp** (`MML`, `MMWP`, `RLB`), and user-level trap delegation
+- **Two-Tier Trust Model (`SECURE` Build):** Optional `SECURE` build adds User privilege mode, an 8-region Physical Memory Protection (PMP) unit with **Smepmp** (`MML`, `MMWP`, `RLB`), with instruction, load and store checks. User-level trap delegation (the withdrawn `N` draft) is a separate option, off by default
 - **Hardware-Resolved Misalignment:** Unaligned loads and stores are handled natively in hardware
 - **RISC-V External Debug & Triggers:** JTAG DTM + Debug Module (0.13 spec) and `Sdtrig` (`mcontrol6`) execution breakpoints and data watchpoints
 - **Real-Time Ready:** Turnkey FreeRTOS port with preemptive multitasking and context switching
-- **Clean Synthesizable RTL:** Pure SystemVerilog with no proprietary IP, tested on Digilent Arty A7-100T and verified across Icarus Verilog, Verilator, and Vivado
+- **Clean Synthesizable RTL:** Pure SystemVerilog with no proprietary IP, simulated with Verilator and Icarus Verilog and run on the Digilent Arty A7-100T
 
 ---
 
@@ -70,6 +70,27 @@ Measured on the **Arty A7-100T** at 105 MHz (RTL commit `94d27e5`), code and dat
 The CoreMark sources are the unmodified EEMBC files. Board output: [CoreMark](fpga/arty_bench/results/coremark_105MHz.uart.txt), [Dhrystone](fpga/arty_bench/results/dhrystone_105MHz.uart.txt). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). Compiler flags are in tests.md; scores built with other flags or memory systems are not directly comparable.
 
 Detailed results: **[tests.md](tests.md)**
+
+---
+
+## Verification
+
+RTL commit `94d27e5`. All tests are simulations, except the two formal lines and the board.
+
+| Test | Result |
+| :--- | :--- |
+| RISC-V certification tests | **188 of 188**; `SECURE=1` **268 of 268** |
+| Random programs in lockstep with an instruction-set model | 2,000,000 instructions in each configuration, 0 mismatches |
+| Upstream `riscv-tests` | 111 of 113; `SECURE=1` 112 of 113 |
+| Divider alone against C arithmetic | 8,000,400 divides, 0 wrong |
+| Bounded formal checks (`riscv-formal`), `SECURE=0` | 110 of 110 checks; no counterexample within 10 cycles from reset (24 for `liveness`) |
+| Formal proof of the PMP access faults, `SECURE=1` | proven for any number of cycles, with Smepmp unused |
+| Repository regression, FreeRTOS included | all 10 groups pass |
+| Arty A7-100T | CoreMark and Dhrystone validated at 105 MHz (default configuration) |
+
+Certification tests: `riscv-arch-test` `ff048d2` with expected results from the Sail model 0.17.1; only what the core declares is selected. The lockstep model is an independent instruction-set simulator written for this project. Failing `riscv-tests` need features the configuration does not have; each is listed in [tests.md](tests.md).
+
+Not covered: the certification suite has no tests for Smepmp, triggers, debug and `USER_TRAPS=1`; the formal checks do not check divider arithmetic. The `SECURE` build has not been run on the board. The instruction checks for `SECURE=1` are in progress. Details and logs: [tests.md](tests.md), [verif/results/](verif/results/).
 
 ---
 
