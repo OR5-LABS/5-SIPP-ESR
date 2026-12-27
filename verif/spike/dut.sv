@@ -23,7 +23,7 @@ module dut #(parameter bit SECURE = 0) (
     .dbg_ar_regno(12'd0), .dbg_ar_wdata(32'd0), .dbg_ar_rdata(), .dbg_ar_done());
   typedef struct packed { logic trap, irqb; logic [2:0] mip, imip, high; logic [1:0] prv; logic [31:0] mstatus, mie, mtvec, mscratch, mepc, mcause, mtval;
                           logic [2:0] mseccfg; logic [63:0] cfg; logic [255:0] adr; } st_t;
-  st_t live, in_mem, in_wb; logic pend; logic [2:0] pmip, high;
+  st_t live, in_mem, in_wb; logic pend; logic [2:0] pmip, high, irq_d;
   wire go = c.ex_commit && !c.mem_beat_stall;
   always_comb begin
     live.trap = c.ex_trap; live.irqb = pend; live.mip = irq; live.imip = pmip; live.high = high & irq;
@@ -35,8 +35,10 @@ module dut #(parameter bit SECURE = 0) (
   always_ff @(posedge clk) begin
     if (!c.mem_beat_stall) in_wb <= in_mem;
     high <= go ? irq : high & irq;
-    if (go) begin in_mem <= live; pend <= c.take_irq; pmip <= irq; end     // the interrupt is taken together with this instruction, after it
-    if (rst) pend <= 1'b0;
+    if (go) in_mem <= live;
+    // an interrupt replaces the instruction in EX; the next one that leaves EX is the first of the handler
+    irq_d <= irq;                                     // the lines that the registered request was made from
+    if (c.take_irq) begin pend <= 1'b1; pmip <= irq_d; end else if (go || rst) pend <= 1'b0;
   end
   assign rtrap = in_wb.trap; assign rirq = in_wb.irqb; assign rmip = in_wb.mip; assign rimip = in_wb.imip; assign rhigh = in_wb.high;
   assign {c_prv, c_mstatus, c_mie, c_mtvec, c_mscratch, c_mepc, c_mcause, c_mtval, c_mseccfg, c_pmpcfg} = in_wb[$bits(st_t)-12:256];

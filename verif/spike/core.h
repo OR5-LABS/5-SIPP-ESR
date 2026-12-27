@@ -21,10 +21,6 @@ static const char *accept(int csr, u32 d, u32 s, u32 written, Ref &r) {
   u32 q = r.word(r.csr(0x341));                 // the instruction that trapped
   if (csr == 0x342 && (q & 0x7f) == 0x2f && ((d == 6 && s == 7) || (d == 4 && s == 5)) && (r.csr(0x343) & 3)) return "misaligned LR/SC/AMO: misaligned exception instead of access fault (A extension allows both)";
   if (csr == 0x343 && s && r.csr(0x342) == 2 && d == 0) return "mtval = 0 for an illegal instruction (allowed)";
-  // to be fixed; counted only with KNOWN=1
-  if (getenv("KNOWN") && csr == 0x343 && r.csr(0x342) == 2 && CORE_PMP && ((q & 0x7f) == 0x03 || (q & 0x7f) == 0x23)) {
-    u32 ea = (u32)r.s()->XPR[q >> 15 & 31] + ((q & 0x20) ? (u32)(((s32)q >> 25 << 5) | (q >> 7 & 31)) : (u32)((s32)q >> 20));
-    if (d == ea || d == (ea & ~3u) + 4) return "KNOWN, not allowed: mtval holds the data address after an illegal instruction in load or store format"; }
   return nullptr; }
 // a CSR read whose value depends on the implementation
 static const char *accept_read(u32 csr, u32 d, u32 s, u32 mip) { (void)s;

@@ -67,7 +67,9 @@ struct Gen {
     else w(Cs(R(4096), 2, 0, rd()), true); }
   void w(u32 v, bool) { u32 a = v >> 20; for (u32 x : F.rcsr) if (x == a) { w(v); return; } w(Cs(0x340, 2, 0, 5)); }
   void li_pc(u32 r, u32 at) { w((at & 0) | r << 7 | 0x17); u32 base = pc - 4; w(I((s32)(at - base), r, 0, r, 0x13)); }   // within 2 KB
-  void window() { w(Cs(0x300, 7, 8, 0)); if (R(2)) simple(); u32 k = R(3); if (k == 2) { li(5, 0x888); w(Cs(0x304, 3, 5, 6)); w(Cs(0x300, 6, 8, 0)); w(Cs(0x304, 2, 5, 0)); } else w(Cs(0x300, 6, 8, 0)); if (R(3) == 0) simple(); w(Cs(0x300, 7, 8, 0)); if (R(2)) w(Cs(0x300, 6, 8, 0)); }   // interrupts open for 1 or 2 instructions, by mstatus or mie
+  // a new trap vector (direct or vectored) while interrupts are open or about to be opened
+  void newvec() { static const u32 v[] = {0x1C000, 0x1D000, 0x1D001, 0x1D001}; li(5, v[R(4)]); bool b = R(2); if (b) w(Cs(0x300, 6, 8, 0)); w(Cs(0x305, 1, 5, R(2) ? 0 : 6)); if (R(3) == 0) simple(); if (!b) w(Cs(0x300, 6, 8, 0)); }
+  void window() { if (F.vec && R(3) == 0) { newvec(); return; } w(Cs(0x300, 7, 8, 0)); if (R(2)) simple(); u32 k = R(3); if (k == 2) { li(5, 0x888); w(Cs(0x304, 3, 5, 6)); w(Cs(0x300, 6, 8, 0)); w(Cs(0x304, 2, 5, 0)); } else w(Cs(0x300, 6, 8, 0)); if (R(3) == 0) simple(); w(Cs(0x300, 7, 8, 0)); if (R(2)) w(Cs(0x300, 6, 8, 0)); }   // interrupts open for 1 or 2 instructions, by mstatus or mie
   void xret() {   // mret to a point a few instructions ahead, to M or (with U) to a user section that ends in ECALL
     bool u = F.u && R(4); u32 a = pc, room = 14 * 4, oddb = R(2); pc += room; u32 body0 = pc; if (oddb) h(1); u32 body = pc; (void)body0;
     um = u; u32 n = 1 + R(u ? 12 : 3); for (u32 i = 0; i < n; i++) { if (u) { u32 k = R(12); if (k < 7) simple(); else if (k < 9) branch(); else if (k == 9) csr_any(); else if (k == 10) loop(); else w(R(2) ? 0x10500073 : R(2) ? 0x30200073 : 0x100f); } else simple(); } um = false;
@@ -104,7 +106,8 @@ struct Gen {
     for (u32 a = 0x30000; a < 0x30200; a++) m[a] = g();
     pc = 0; for (int r = 1; r < 32; r++) li(r, r == 2 ? 0x3F000 : r == 8 ? 0x30000 + 4 * R(64) : r == 9 ? 0x30000 + R(200) : R(3) ? g() : R(8) - 4);
     if (F.csr) { li(5, 0x1C000 + (s & 1)); w(Cs(0x305, 1, 5, 0)); if (s & 1) { u32 z = pc; /* vectored mode, if the core has it: entries 3, 7, 11 are inside the handler */ li(5, 0x1C000); w(Cs(0x305, 1, 5, 0)); (void)z; }
-      if (F.vec && (s & 1)) { u32 z = pc; pc = 0x1D000; for (int i = 0; i < 12; i++) w(Jt(-0x1000 - 4 * i, 0)); pc = z; li(5, 0x1D001); w(Cs(0x305, 1, 5, 0)); }   // vectored: a table of jumps to the handler
+      if (F.vec) { u32 z = pc; pc = 0x1D000; for (int i = 0; i < 12; i++) w(Jt(-0x1000 - 4 * i, 0)); pc = z; }
+      if (F.vec && (s & 1)) { li(5, 0x1D001); w(Cs(0x305, 1, 5, 0)); }   // vectored: a table of jumps to the handler
       li(5, 0x888); w(Cs(0x304, 1, 5, 0)); li(5, 0); w(Cs(0x340, 1, 5, 0)); }
     if (F.pmp && R(8)) { // code for U and M, all data; one program in three with machine-mode lockdown
       li(5, 0x3FFF); w(Cs(0x3B0, 1, 5, 0)); li(5, ~0u); if (npmp > 7) w(Cs(0x3B7, 1, 5, 0));

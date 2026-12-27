@@ -2,7 +2,7 @@
 # run.sh <spike source> <spike build> <work dir> <first seed> <seeds> <instructions> [plant]
 # 5-SIPP-ESR against Spike (linked as a library) with random programs, default and SECURE=1. With "plant":
 # instead, one bug at a time in a copy of the RTL; each must be found. IMMEDIATE=0 only counts interrupts
-# that are taken one instruction late, KNOWN=1 only counts the difference named in core.h.
+# that are taken one instruction late.
 # programs/*.S are for <work dir>/<configuration>/directed.
 set -uo pipefail
 S=$(realpath "$1") B=$(realpath "$2") W=$(mkdir -p "$3" && realpath "$3") a=$4 n=$5 N=$6; H=$(cd "$(dirname "$0")" && pwd); export OBJCACHE=

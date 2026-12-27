@@ -42,7 +42,7 @@ int main(int ac, char **av) {
       if (CORE_CSR && lastcsr == 0x305 && t.c_mtvec != r.csr(0x305)) { const char *why = accept(0x305, t.c_mtvec, r.csr(0x305), lastcsr, r); if (why) { ok[why]++; r.s()->csrmap[0x305]->write(t.c_mtvec); } }   // the interrupt may use it at once
       bool nextirq = t.rirq; if (nextirq) sc_may_fail = true;
       if (nextirq) { r.s()->mip->backdoor_write_with_mask(0x888, lines(t.rimip)); u32 was = r.pc(); bool ret = r.step(); r.s()->mip->backdoor_write_with_mask(0x888, 0);
-        if (ret || !(r.csr(0x342) >> 31) || r.csr(0x341) != was) return fail("the core took an interrupt that Spike does not take"); if (evalnow) seen["interrupt directly after the CSR write or xRET that enables or could enable it"]++; irqs++; seen["interrupt " + std::to_string(r.csr(0x342) & 31)]++; }
+        if (ret || !(r.csr(0x342) >> 31) || r.csr(0x341) != was) return fail("the core took an interrupt that Spike does not take"); if (lastcsr == 0x305) seen["interrupt directly after a write to mtvec"]++; if (evalnow) seen["interrupt directly after the CSR write or xRET that enables or could enable it"]++; irqs++; seen["interrupt " + std::to_string(r.csr(0x342) & 31)]++; }
       else if (CORE_IRQ && n) { // an enabled interrupt that was not taken
         u32 en = lines(t.rhigh) & r.csr(0x304); bool gl = r.s()->prv < 3 || (r.csr(0x300) & 8);
         if (en && gl) { pendn += !excl; if (evalnow) { late++; if (strict) return fail("interrupt pending and enabled by the CSR write or xRET just executed, but the next instruction runs first"); } if (pendn > 8) return fail("an enabled interrupt is not taken"); } else pendn = 0; }
