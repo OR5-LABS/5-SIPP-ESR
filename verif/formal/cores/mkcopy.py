@@ -62,7 +62,8 @@ if core == "esr3":
     sub(c, "  logic            rvfi_intr_r;\n", "  logic            rvfi_intr_r;\n  logic [31:0]     xw_raw;\n")
     sub(c, "  logic [XLEN-1:2] faddr_n;\n", F + "  logic [31:0] fx_raw;             // instruction as fetched\n" + E + "  logic [XLEN-1:2] faddr_n;\n")
     # RVFI: an interrupt taken after an instruction does not change that instruction's next PC
-    sub(c, "x_pc_wdata = (ex_trap || take_irq) ?", "x_pc_wdata = ex_trap ?")
+    if "x_pc_wdata = ex_trap ?" not in open(f"{sys.argv[2]}/{c}").read():      # up to commit 33d358d
+        sub(c, "x_pc_wdata = (ex_trap || take_irq) ?", "x_pc_wdata = ex_trap ?")
     sub(c, ": redirect ? redirect_target : seq_nx;\n\n", ": (is_uret || d_is_mret) ? redirect_target : seq_nx;\n\n")
     sub(c, "        xw_mode    <= cur_priv;\n", "        xw_mode    <= cur_priv;   xw_raw <= fx_raw;\n")
     # LUI, AUIPC and JAL read no register
