@@ -30,16 +30,16 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 
 | Test Target / Script | Testing Requirement | What It Tests | Observed Result / Values | Exit Code | Status |
 | :--- | :--- | :--- | :--- | :---: | :---: |
-| `build.sh:sim` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 1 PASS line(s) | `0` | **PASS** |
-| `build.sh:cosim` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 1 PASS line(s) | `0` | **PASS** |
-| `build.sh:rvfi` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 2 PASS line(s) | `0` | **PASS** |
-| `build.sh:debug` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 2 PASS line(s) | `0` | **PASS** |
-| `build.sh:trigger` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 2 PASS line(s) | `0` | **PASS** |
-| `build.sh:priv` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 1 PASS line(s) | `0` | **PASS** |
-| `build.sh:axi` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 2 PASS line(s) | `0` | **PASS** |
-| `build.sh:ecc` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 2 PASS line(s) | `0` | **PASS** |
-| `build.sh:fpga` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 2 PASS line(s) | `0` | **PASS** |
-| `build.sh:rtos` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 2 PASS line(s) | `0` | **PASS** |
+| `build.sh:sim` | **Smoke program** | ALU, control flow, memory and traps on the SoC test bench | 1 PASS line(s) | `0` | **PASS** |
+| `build.sh:cosim` | **Co-simulation** | Retired instructions of the smoke program against a reference | 1 PASS line(s) | `0` | **PASS** |
+| `build.sh:rvfi` | **RVFI trace** | Consistency of the retirement trace, with a negative control | 2 PASS line(s) | `0` | **PASS** |
+| `build.sh:debug` | **Debug module** | Halt, resume, single step, register and memory access over JTAG | 1 PASS line(s) | `0` | **PASS** |
+| `build.sh:trigger` | **Triggers** | Execution breakpoints and data watchpoints (`mcontrol6`) | 1 PASS line(s) | `0` | **PASS** |
+| `build.sh:priv` | **Privileged architecture** | 18 programs: U-mode, PMP, Smepmp, vectored traps, `WFI` with `TW` | 19 PASS line(s) | `0` | **PASS** |
+| `build.sh:axi` | **AXI4-Lite bridge** | The standalone bridge module | 1 PASS line(s) | `0` | **PASS** |
+| `build.sh:ecc` | **ECC register file** | The standalone SECDED register file, which the core does not use | 1 PASS line(s) | `0` | **PASS** |
+| `build.sh:fpga` | **FPGA top** | The Arty A7 design in simulation, UART output checked | 1 PASS line(s) | `0` | **PASS** |
+| `build.sh:rtos` | **FreeRTOS** | Queue, semaphore and preemption; the demo must stall with the tick disabled | 4 PASS line(s) | `0` | **PASS** |
 
 ---
 
