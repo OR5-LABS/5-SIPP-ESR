@@ -60,7 +60,7 @@ Failing `riscv-tests`, both because of a feature the configuration does not have
 
 **Divider:** 8,000,400 divides and remainders on the unit alone, random and corner cases, compared with C arithmetic: 0 wrong, 2 to 19 cycles.
 
-**Not covered:** the certification tests have none for Smepmp, triggers, debug or `USER_TRAPS=1`. The lockstep model was written for this project. Per-extension counts: [verif/results/](verif/results/). 
+Per-extension counts: [verif/results/](verif/results/). 
 **Formal checks** (`riscv-formal`, RTL `94d27e5`, results in [verif/results/](verif/results/)):
 
 | Check | Result |

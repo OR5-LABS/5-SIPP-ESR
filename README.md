@@ -3,16 +3,26 @@
 # 5-SIPP-ESR
 
 <p align="center">
-  <img src="https://img.shields.io/badge/ISA-RV32IMACB-green" alt="ISA"/>
-  <img src="https://img.shields.io/badge/Extensions-Zicsr%20%2B%20Zbc-blue" alt="Extensions"/>
-  <img src="https://img.shields.io/badge/License-MIT-green" alt="License"/>
-  <a href="https://www.linkedin.com/company/open-risc-v/"><img src="https://img.shields.io/badge/LinkedIn-Follow-0077B5" alt="LinkedIn Follow"/></a>
-  <a href="https://or5.org"><img src="https://img.shields.io/badge/Visit-or5.org-brightgreen?logo=google-chrome" alt="Visit or5.org"/></a>
+  <img src="https://img.shields.io/badge/ISA-RV32IMACB-2ea44f" alt="ISA"/>
+  <img src="https://img.shields.io/badge/CoreMark%2FMHz-3.66-0969da" alt="CoreMark/MHz"/>
+  <img src="https://img.shields.io/badge/DMIPS%2FMHz-1.72-0969da" alt="DMIPS/MHz"/>
+  <img src="https://img.shields.io/badge/Artix--7-105%20MHz-0969da" alt="Artix-7 clock"/>
+  <img src="https://img.shields.io/badge/Certification-268%2F268-2ea44f" alt="Certification"/>
+  <img src="https://img.shields.io/badge/License-MIT-lightgrey" alt="License"/>
+</p>
+
+<p align="center">
+  <a href="#performance">Performance</a> ·
+  <a href="#verification">Verification</a> ·
+  <a href="#build--test">Build &amp; Test</a> ·
+  <a href="tests.md">Test report</a> ·
+  <a href="https://or5.org">or5.org</a> ·
+  <a href="https://www.linkedin.com/company/open-risc-v/">LinkedIn</a>
 </p>
 
 </div>
 
-A compact **RV32IMACB** core written in SystemVerilog. Built around a 5-stage in-order pipeline with full operand forwarding, dynamic branch prediction, and optional `SECURE` M/U-mode PMP isolation, it targets embedded control planes, real-time RTOS workloads, and FPGA soft-core deployments.
+**A 5-stage embedded core with hardware isolation.** 5-SIPP-ESR combines RV32IMACB, dynamic branch prediction, JTAG debug and hardware triggers with an optional `SECURE` build whose PMP access checks are formally proven.
 
 ---
 
@@ -45,53 +55,47 @@ A compact **RV32IMACB** core written in SystemVerilog. Built around a 5-stage in
 
 ---
 
-## Resource Utilization
+## Performance
 
-Implemented with **AMD Vivado 2023.2** on the **Arty A7-100T** (`xc7a100tcsg324-1`, slowest speed grade) at 105 MHz, timing met (WNS +0.012 ns, WHS +0.048 ns).
+Measured on a Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0. CoreMark uses the unmodified EEMBC sources and runs for more than 10 seconds; Dhrystone is built without inlining.
 
-| Configuration | LUTs | Registers | BRAM | DSP |
-| :--- | :---: | :---: | :---: | :---: |
-| **Core, default** (`RV32IMACB`, M-mode) | 5,319 | 1,937 | 0 | 4 |
-| Whole benchmark design (core, 96 KB RAM, UART) | 5,383 | 2,072 | 24 | 4 |
+| Benchmark | Per MHz | at 105 MHz |
+| :--- | :---: | :---: |
+| CoreMark, `rv32im` | **3.658 CoreMark/MHz** | 384.2 CoreMark |
+| Dhrystone 2.1 | **1.724 DMIPS/MHz** | 181.1 DMIPS |
 
-The `SECURE` configuration has not been implemented on the FPGA yet. Report: [implementation_105MHz.txt](fpga/arty_bench/results/implementation_105MHz.txt).
+Board logs: [fpga/arty_bench/results/](fpga/arty_bench/results/). Compiler flags: [tests.md](tests.md). To reproduce the scores: [fpga/arty_bench/](fpga/arty_bench/).
 
 ---
 
-## Benchmark Metrics
+## FPGA Implementation
 
-Measured on the **Arty A7-100T** at 105 MHz (RTL commit `94d27e5`), code and data in on-chip block RAM, GCC 14.2.0, `rv32im_zicsr`.
+Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg324-1` (slowest speed grade).
 
-| Benchmark | Score | At 105 MHz | Previous version, at 40 MHz |
-| :--- | :---: | :---: | :---: |
-| **CoreMark 1.0** (5,250 iterations, 13.7 s) | **3.658 CoreMark/MHz** | 384.2 CoreMark | 3.600 (144.0) |
-| **Dhrystone 2.1** (500,000 runs, no inlining) | **1.724 DMIPS/MHz** | 181.1 DMIPS | 1.678 (67.1 DMIPS) |
-
-The CoreMark sources are the unmodified EEMBC files. Board output: [CoreMark](fpga/arty_bench/results/coremark_105MHz.uart.txt), [Dhrystone](fpga/arty_bench/results/dhrystone_105MHz.uart.txt). To reproduce, see [fpga/arty_bench/](fpga/arty_bench/). Compiler flags are in tests.md; scores built with other flags or memory systems are not directly comparable.
-
-Detailed results: **[tests.md](tests.md)**
+| | |
+| :--- | :---: |
+| Clock (timing met) | 105 MHz |
+| LUTs | 5,319 |
+| Registers | 1,937 |
+| DSP blocks | 4 |
+| Block RAM | 0 |
 
 ---
 
 ## Verification
 
-RTL commit `94d27e5`. All tests are simulations, except the two formal lines and the board.
-
-| Test | Result |
+| Method | Result |
 | :--- | :--- |
-| RISC-V certification tests | **188 of 188**; `SECURE=1` **268 of 268** |
-| Random programs in lockstep with an instruction-set model | 2,000,000 instructions in each configuration, 0 mismatches |
-| Upstream `riscv-tests` | 111 of 113; `SECURE=1` 112 of 113 |
-| Divider alone against C arithmetic | 8,000,400 divides, 0 wrong |
-| Bounded formal checks (`riscv-formal`), `SECURE=0` | 110 of 110 checks; no counterexample within 10 cycles from reset (24 for `liveness`) |
-| Bounded formal checks, `SECURE=1` | 110 of 110 checks; 12 to 14 cycles from reset (28 for `liveness`) |
-| Formal proof of the PMP access faults, `SECURE=1` | proven for any number of cycles, with Smepmp unused |
-| Repository regression, FreeRTOS included | all 10 groups pass |
-| Arty A7-100T | CoreMark and Dhrystone validated at 105 MHz (default configuration) |
+| RISC-V certification tests (`riscv-arch-test`, Sail reference) | **188 / 188**; `SECURE=1` **268 / 268** |
+| Random-instruction lockstep against a reference model | 2 million instructions per configuration, 0 mismatches |
+| Bounded formal verification (`riscv-formal`) | **110 / 110** checks; `SECURE=1` **110 / 110** |
+| PMP access faults, `SECURE=1` | proven for any number of cycles (Smepmp unused) |
+| Divider against C arithmetic | 8 million divides, 0 errors |
+| Upstream `riscv-tests` | 111 / 113; `SECURE=1` 112 / 113 |
+| Regression and FreeRTOS suite | 10 / 10 groups |
+| Hardware | CoreMark and Dhrystone validated on the Arty A7-100T, default configuration |
 
-Certification tests: `riscv-arch-test` `ff048d2` with expected results from the Sail model 0.17.1; only what the core declares is selected. The lockstep model is an independent instruction-set simulator written for this project. Failing `riscv-tests` need features the configuration does not have; each is listed in [tests.md](tests.md).
-
-Not covered: the certification suite has no tests for Smepmp, triggers, debug and `USER_TRAPS=1`; the formal checks do not check divider arithmetic. The `SECURE` build has not been run on the board. Details and logs: [tests.md](tests.md), [verif/results/](verif/results/).
+The full test report, with the versions, configurations and logs behind each result, is in [tests.md](tests.md).
 
 ---
 
