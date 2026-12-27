@@ -18,7 +18,9 @@ if [ "$(cat $W/key 2>/dev/null)" != "$key" ]; then
   rm -rf $W/rtl $W/key $C/checks; cp -r $R $W/rtl
   SDEF=""; SCOV=""; [ $SEC = 1 ] && { SDEF="\`define FV_SECURE"; SCOV="always @* if (!reset) begin cover (rvfi_valid \&\& !rvfi_trap \&\& rvfi_mode == 2'b00); cover (rvfi_valid \&\& !rvfi_trap \&\& rvfi_mode == 2'b11); end"; }
   # cores that trap on misaligned accesses use the aligned memory convention
-  [ "${CORE:-esr5}" = es5 ] && SDEF="${SDEF:+$SDEF\n}\`define RISCV_FORMAL_ALIGNED_MEM"
+  case ${CORE:-esr5} in es3|es5) SDEF="${SDEF:+$SDEF\n}\`define RISCV_FORMAL_ALIGNED_MEM";; esac
+  # 3-SIPP-ES has machine mode only; "SECURE=1" stands for its capability faults there
+  [ "${CORE:-esr5}" = es3 ] && SCOV=""
   bash $H/elab.sh $W/rtl $W/core.il $SEC || exit 1
   sed "s|@ISA@|$ISA|;s|@IL@|$W/core.il|;s|@HERE@|$H|;s|@D@|$D|g;s|@T@|$TRIG|g;s|@L@|$L|g;s|@SOLVER@|$SOLVER|;s|@SECDEF@|$SDEF|;s|@SECCOVER@|$SCOV|" $H/checks.cfg > $C/checks.cfg
   (cd $C && python3 ../../checks/genchecks.py > gen.log) || { cat $C/gen.log; exit 1; }

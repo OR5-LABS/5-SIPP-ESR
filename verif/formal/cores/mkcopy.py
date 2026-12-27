@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""mkcopy.py <esr3|em3|en3|es5> <repo root> <out dir>
+"""mkcopy.py <esr3|em3|en3|es3|es5> <repo root> <out dir>
 
 Makes a verification copy of a core's RTL for riscv-formal. The RVFI port of these cores
 reports compressed instructions in their expanded form, only the first word of an access and
 no memory access for atomics; EM and EN also report wrong source values for an access that
 crosses a word. 3-SIPP-ESR reports a source register for LUI, AUIPC and JAL.
-They have no riscv-formal alternative arithmetic. The copy fills these gaps. 5-SIPP-ES has no
-RVFI port: its copy only gets the alternative arithmetic, and fcore_es5.sv builds the trace. Nothing under rtl/ is changed.
+They have no riscv-formal alternative arithmetic. The copy fills these gaps. 5-SIPP-ES and
+3-SIPP-ES have no RVFI port: their copies only get the alternative arithmetic, and fcore_es5.sv
+and fcore_es3.sv build the trace. Nothing under rtl/ is changed.
 
 Everything that is added stands inside `ifdef RISCV_FORMAL. The script checks that: with the
 define off, the preprocessed copy must equal the preprocessed original, or it stops.
@@ -105,6 +106,11 @@ elif core in ("em3", "en3"):
     field("b_wm", "w_amo ? {4{w_rmw || (w_sc && w_sc_ok)}} : w_store ? amask : 4'd0")
     field("b_mrd", "w_rmw ? w0_q : ld_sh"); field("b_mwd", "w_rmw ? amo_res : w_opb")
     files[c] = s; rvfi_assigns(c, {"rvfi_insn": "b_raw"})
+    m = "  wire        [63:0] mul_p   = {mul_hh[31:0], mul_ll[31:0]} + {{13{mul_mid[34]}}, mul_mid, 16'b0};\n"
+    sub(c, m, A + MUL % "w_busy" + "  wire        [63:0] mul_p   = {alt_mul, alt_mul};\n`else\n" + m + E)
+    altdiv("rtl/three_sipp_div.sv", "          a_q          <= a;", "is_signed")
+elif core == "es3":
+    c, tree = "rtl/three_sipp_es_core.sv", ["rtl", "shared"]
     m = "  wire        [63:0] mul_p   = {mul_hh[31:0], mul_ll[31:0]} + {{13{mul_mid[34]}}, mul_mid, 16'b0};\n"
     sub(c, m, A + MUL % "w_busy" + "  wire        [63:0] mul_p   = {alt_mul, alt_mul};\n`else\n" + m + E)
     altdiv("rtl/three_sipp_div.sv", "          a_q          <= a;", "is_signed")
