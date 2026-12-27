@@ -12,7 +12,7 @@ H=$(cd "$(dirname "$0")" && pwd); : "${RISCV_FORMAL:?}"; mkdir -p $W
 # one runner per work directory: a second one would replace the files under the first
 exec 9> $W/lock; flock -n 9 || { echo "$W is in use by another run"; exit 1; }
 hash=$(cd $R && find . -name '*.sv' | sort | xargs sha256sum | sha256sum | cut -c1-16)
-key="$hash $(cat $H/*.sv $H/checks.cfg | sha256sum | cut -c1-16) $ISA $SEC $D $TRIG $L $SOLVER"
+key="$hash ${CORE:-esr5} $(cat $H/*.sv $([ ${CORE:-esr5} = esr5 ] || ls $H/cores/*) $H/checks.cfg | sha256sum | cut -c1-16) $ISA $SEC $D $TRIG $L $SOLVER"
 C=$RISCV_FORMAL/cores/or5_$(basename $W); mkdir -p $C
 if [ "$(cat $W/key 2>/dev/null)" != "$key" ]; then
   rm -rf $W/rtl $W/key $C/checks; cp -r $R $W/rtl
