@@ -30,6 +30,11 @@
 #define NUM_ITEMS      8          /* how many items the producer sends */
 #define QUEUE_LEN      4
 
+/* One console line is written in one piece: no task switch in the middle of it.
+ * Interrupts stay on, so the tick keeps counting. */
+#define LINE_BEGIN()   vTaskSuspendAll()
+#define LINE_END()     ( void ) xTaskResumeAll()
+
 static QueueHandle_t     xQueue;
 static SemaphoreHandle_t xSem;
 
@@ -47,7 +52,7 @@ static void vProducer( void *pv )
     {
         /* block up to a few ticks if the queue is full (back-pressure) */
         xQueueSend( xQueue, &i, portMAX_DELAY );
-        uart_puts( "[P]send:" ); uart_putdec( i ); uart_putc( '\n' );
+        LINE_BEGIN(); uart_puts( "[P]send:" ); uart_putdec( i ); uart_putc( '\n' ); LINE_END();
 
         xSemaphoreGive( xSem );          /* signal one unit of work available */
 
@@ -73,7 +78,7 @@ static void vConsumer( void *pv )
         if( xQueueReceive( xQueue, &rx, portMAX_DELAY ) == pdTRUE )
         {
             g_consumed++;
-            uart_puts( "[C]got:" ); uart_putdec( rx ); uart_putc( '\n' );
+            LINE_BEGIN(); uart_puts( "[C]got:" ); uart_putdec( rx ); uart_putc( '\n' ); LINE_END();
 
             if( g_consumed == NUM_ITEMS )
             {
@@ -107,7 +112,7 @@ static void vWorker( void *pv )
             g_worker_ticks_seen = (uint32_t) now;
             if( reports < 6 )
             {
-                uart_puts( "[W]run@" ); uart_putdec( (int32_t) now ); uart_putc( '\n' );
+                LINE_BEGIN(); uart_puts( "[W]run@" ); uart_putdec( (int32_t) now ); uart_putc( '\n' ); LINE_END();
                 reports++;
             }
         }
