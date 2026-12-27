@@ -15,6 +15,7 @@ B=[('epc_irq','s',C,"tq_epc   <= idex_pc;","tq_epc   <= (!ex_trap && irq_now) ? 
 ('vec_late','d',C,"idex_csr_addr == CSR_MIE || idex_csr_addr == CSR_MTVEC);","idex_csr_addr == CSR_MIE);"),
 ('mtval_ls','s',C,"? fault_pc   :","? fault_pc   : (acc_load_fault|acc_store_fault) ? fault_addr :"),
 ('irq_squash','d',C,"!md_stall && !to_debug_now && !irq_now;\n\n","!md_stall && !to_debug_now;\n\n"),
+('mret_fetch','s',C,"!mret_priv_fault && !acc_fetch_fault && !trig_exec","!mret_priv_fault && !trig_exec"),
 ('sc_always','d',C,"wire             sc_ok   = resv_valid &&","wire             sc_ok   = 1'b1 &&")]
 for n,c,f,a,b in B:
     s=open(f'{R}/{f}').read()

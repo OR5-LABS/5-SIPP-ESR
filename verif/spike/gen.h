@@ -87,8 +87,8 @@ struct Gen {
       else if (k == 1) { if (R(3) == 0) h(1); w(Cs(0x300, 2, 6, 0)); cross_at(o); w(Cs(0x300, 3, 6, 0)); cross_at(o); }
       else { w(Cs(0x300, 2, 6, 0)); w(I(1 + R(2), 0, 0, 5, 0x13)); w(Cs(0x3B0 + i, R(2) ? 2 : 3, 5, 0)); cross_at(o); w(Cs(0x300, 3, 6, 0)); } }
     else if (k == 3) { // the instruction after the write spans two words; one of them loses X. Every later pass faults here and goes on behind it.
-      if (R(3)) { if (!(pc & 2)) h(1); } u32 at = pc; for (int n = 0; n < 11; n++) w(0x13); u32 csrat = pc; w(0x13); u32 vic = pc; w(I(1 + R(99), 5, 0, 7, 0x13)); u32 bad = ((vic & ~3u) + 4 * R(2)); while (pc < bad + 4 || (pc & 3)) h(1); h(1); h(1); u32 after = pc; pc = at;
-      li_pc(6, after); w(Cs(0x340, 1, 6, 0)); li(5, bad >> 2); w(Cs(0x3B0 + i, 1, 5, 0)); li(5, (0x90u | R(4)) << sh); while (pc < csrat) w(0x13); w(Cs(cf, 2, 5, 0)); pc = after; }
+      if (R(3)) { if (!(pc & 2)) h(1); } u32 at = pc; for (int n = 0; n < 11; n++) w(0x13); u32 csrat = pc; w(0x13); u32 vic = pc; w(R(3) ? I(1 + R(99), 5, 0, 7, 0x13) : 0x30200073); u32 bad = ((vic & ~3u) + 4 * R(2)); while (pc < bad + 4 || (pc & 3)) h(1); h(1); h(1); u32 after = pc; pc = at;
+      li_pc(6, after); w(Cs(0x340, 1, 6, 0)); w(Cs(0x341, 1, 6, 0)); li(5, bad >> 2); w(Cs(0x3B0 + i, 1, 5, 0)); li(5, (0x90u | R(4)) << sh); while (pc < csrat) w(0x13); w(Cs(cf, 2, 5, 0)); pc = after; }
     else { li(5, R(4) == 0 ? 1 + R(2) : 4); w(Cs(0x747, 2 + (R(4) == 0), 5, 0)); cross(); } }
   void pmprule() { u32 i = R(6) ? 1 + R(6) : R(8); if ((int)i >= npmp) i = 1; u32 k = R(5), v;
     if (k < 3) { u32 b = 0x30000 + 4 * R(80); v = R(2) ? b >> 2 : ((b >> 2) & ~((1u << R(5)) - 1)) | ((1u << R(4)) - 1); } else if (k == 3) { v = (pc + 4 * R(200)) >> 2; if (R(2)) v = (v & ~7u) | (R(2) ? 3 : 1); } else v = g();

@@ -1,4 +1,4 @@
-Random programs compared with Spike, instruction by instruction: 5-SIPP-ESR, RTL commit c4ea35f
+Random programs compared with Spike, instruction by instruction: 5-SIPP-ESR, RTL commit 6f27d28
 Spike 7d673bd (riscv-isa-sim), linked as a library. Verilator 5.036. Bench: verif/spike, seeds from 200001,
 up to 10,000 instructions per program.
 
@@ -28,54 +28,55 @@ OK seeds 200001..200205: 2050000 instructions equal to Spike (0 below M-mode), 5
   accepted: mtval = 0 for an illegal instruction (allowed): 1427
 
 == SECURE=1 (User mode, 8 PMP entries, Smepmp)
-OK seeds 200001..200235: 2024926 instructions equal to Spike (75825 below M-mode), 88627 traps, 92359 interrupts, 4075340 cycles
-  cause 1: 14565
-  cause 11: 1278
-  cause 2: 21549
-  cause 3: 3192
-  cause 5: 20744
-  cause 7: 24286
-  cause 8: 3013
-  instruction over two words directly after a write to mseccfg: 717
-  instruction over two words directly after a write to mstatus: 22216
-  instruction over two words directly after a write to pmpaddr: 7247
-  instruction over two words directly after a write to pmpcfg: 13280
-  interrupt 11: 37874
-  interrupt 3: 30680
-  interrupt 7: 23805
-  interrupt directly after a write to mtvec: 28
-  interrupt directly after the CSR write or xRET that enables or could enable it: 82469
-  load or store over two words directly after a write to mseccfg: 607
-  load or store over two words directly after a write to mseccfg, denied: 723
-  load or store over two words directly after a write to mstatus: 626
-  load or store over two words directly after a write to mstatus, denied: 2640
-  load or store over two words directly after a write to pmpaddr: 413
-  load or store over two words directly after a write to pmpaddr, denied: 913
-  load or store over two words directly after a write to pmpcfg: 670
-  load or store over two words directly after a write to pmpcfg, denied: 2629
-  accepted: SC fails after another store, atomic, trap or xRET of this hart since LR (Zalrsc: SC may fail spuriously; not a constrained loop): 240
-  accepted: marchid is chosen by the implementation: 103
-  accepted: mcycle counts clock cycles: 238
-  accepted: mip shows the interrupt lines: 25
-  accepted: misaligned LR/SC/AMO: misaligned exception instead of access fault (A extension allows both): 3060
-  accepted: misaligned access over two PMP rules: each word is allowed, the core splits the access: 3575
-  accepted: misaligned access, second word denied: mtval is the address of that word: 1649
-  accepted: mtval = 0 for an illegal instruction (allowed): 657
+OK seeds 200001..200235: 2045328 instructions equal to Spike (87859 below M-mode), 90294 traps, 95199 interrupts, 4111601 cycles
+  MRET whose fetch the PMP denies: 78
+  cause 1: 14650
+  cause 11: 1250
+  cause 2: 23886
+  cause 3: 3092
+  cause 5: 20243
+  cause 7: 24268
+  cause 8: 2905
+  instruction over two words directly after a write to mseccfg: 690
+  instruction over two words directly after a write to mstatus: 20955
+  instruction over two words directly after a write to pmpaddr: 6957
+  instruction over two words directly after a write to pmpcfg: 12643
+  interrupt 11: 40305
+  interrupt 3: 30806
+  interrupt 7: 24088
+  interrupt directly after a write to mtvec: 17
+  interrupt directly after the CSR write or xRET that enables or could enable it: 85740
+  load or store over two words directly after a write to mseccfg: 593
+  load or store over two words directly after a write to mseccfg, denied: 692
+  load or store over two words directly after a write to mstatus: 592
+  load or store over two words directly after a write to mstatus, denied: 2646
+  load or store over two words directly after a write to pmpaddr: 379
+  load or store over two words directly after a write to pmpaddr, denied: 944
+  load or store over two words directly after a write to pmpcfg: 591
+  load or store over two words directly after a write to pmpcfg, denied: 2537
+  accepted: SC fails after another store, atomic, trap or xRET of this hart since LR (Zalrsc: SC may fail spuriously; not a constrained loop): 260
+  accepted: marchid is chosen by the implementation: 98
+  accepted: mcycle counts clock cycles: 223
+  accepted: mip shows the interrupt lines: 36
+  accepted: misaligned LR/SC/AMO: misaligned exception instead of access fault (A extension allows both): 3147
+  accepted: misaligned access over two PMP rules: each word is allowed, the core splits the access: 3465
+  accepted: misaligned access, second word denied: mtval is the address of that word: 1510
+  accepted: mtval = 0 for an illegal instruction (allowed): 621
 
 CSR addresses: all 4,096 were read in Machine mode. The core and Spike (without Zicntr, which this core does not
 have) agree on which exist, except for optional ones that only Spike has: 320 (mcountinhibit), 7a3 and 7a8 (debug
 triggers), and with SECURE=1 the CSRs of PMP entries 16 to 63.
 
-Planted bugs: 14 single changes, each in a copy of the RTL (verif/spike/plant.py; d default, s SECURE=1). All 14
-were found, by the first difference shown. irq_late, vec_late, mtval_ls and irq_squash undo parts of the fix in
-c4ea35f.
-epc_irq (s): DIFFERENCE seed 1 instruction 346: mepc: core 00000352, Spike 0000034e
+Planted bugs: 15 single changes, each in a copy of the RTL (verif/spike/plant.py; d default, s SECURE=1). All 15
+were found, by the first difference shown. irq_late, vec_late, mtval_ls, irq_squash and mret_fetch undo parts of
+the fixes in c4ea35f and 6f27d28.
 mprv (s): DIFFERENCE seed 1 instruction 626: Spike traps, the core does not
-tor_end (s): DIFFERENCE seed 49 instruction 4575: the core traps, Spike does not
+epc_irq (s): DIFFERENCE seed 1 instruction 346: mepc: core 00000352, Spike 0000034e
+tor_end (s): DIFFERENCE seed 49 instruction 2937: Spike traps, the core does not
 irq_prio (d): DIFFERENCE seed 2 instruction 1649: mcause: core 80000007, Spike 80000003
 vector (d): DIFFERENCE seed 3 instruction 279: PC
 instret_trap (d): DIFFERENCE seed 2 instruction 1061: register: core we=1 x12=00000424, Spike we=1 x12=000003ff
-tw (s): DIFFERENCE seed 25 instruction 4105: Spike traps, the core does not
+tw (s): DIFFERENCE seed 4 instruction 1962: Spike traps, the core does not
 pmp_second (s): DIFFERENCE seed 1 instruction 626: Spike traps, the core does not
 mret_mpie (s): DIFFERENCE seed 1 instruction 101: mstatus: core 00000088, Spike 00000080
 irq_late (d): DIFFERENCE seed 2 instruction 1625: interrupt pending and enabled by the CSR write or xRET just executed, but the next instruction runs first
@@ -83,3 +84,4 @@ vec_late (d): DIFFERENCE seed 26 instruction 728: PC
 mtval_ls (s): DIFFERENCE seed 6 instruction 1650: mtval: core fffff946, Spike 9468e283
 irq_squash (d): DIFFERENCE seed 2 instruction 1626: the core took an interrupt that Spike does not take
 sc_always (d): DIFFERENCE seed 1 instruction 684: register: core we=1 x6=00000000, Spike we=1 x6=00000001
+mret_fetch (s): DIFFERENCE seed 12 instruction 151: mstatus: core 00000080, Spike 00001880

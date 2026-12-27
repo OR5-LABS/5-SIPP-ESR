@@ -73,6 +73,7 @@ int main(int ac, char **av) {
       if (ret && cn && ((raw >> 12 & 3) == 1 || (raw >> 15 & 31))) lastcsr = cn;
       evalnow = ret && (xret || (lastcsr >= 0x300 && lastcsr <= 0x306) || lastcsr == 0x344);
       excl = (raw & 0x707f) == 0x100f || (!strict && (raw & 0x7f) == 0x73);   // no interrupt directly after FENCE.I
+      if (raw == 0x30200073 && !ret && r.csr(0x342) == 1) seen["MRET whose fetch the PMP denies"]++;
       n++; tot++; low += prv < 3; if (!ret) { traps++; seen["cause " + std::to_string(r.csr(0x342))]++; if (++run > 300) break; } else run = 0;
       unsigned rd = 0; u32 v = 0; bool we = ret && r.reg(rd, v); if (we && rd == 0) we = false;
       if (we && cn && t.rwe && t.rrd == rd && t.rval != v) { const char *why = accept_read(cn, t.rval, v, t.rmip); if (why) { ok[why]++; v = t.rval; r.s()->XPR.write(rd, (s32)v); } }

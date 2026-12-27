@@ -20,8 +20,8 @@ Every test run on the present core. "Formal" means that the checked property hol
 | RISC-V architecture tests, `riscv-arch-test` `ff048d2`, Sail 0.17.1 | simulation | 188 of 188; `SECURE=1` 268 of 268 | [act_secure1.txt](verif/results/act_secure1.txt) |
 | Upstream `riscv-tests` `d11abcf` | simulation | 111 of 113; `SECURE=1` 112 of 113 | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
 | Random Machine-mode programs with traps and timer interrupts, in lockstep with an instruction-set model | simulation | 2,000,000 instructions in each configuration, 0 mismatches | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
-| Random programs compared with Spike, traps and vectored interrupts included (RTL `c4ea35f`) | simulation | 2,050,000 instructions, no difference beyond those the specification allows | [spike_lockstep.txt](verif/results/spike_lockstep.txt) |
-| `SECURE=1`: random Machine- and User-mode programs with PMP and Smepmp rules compared with Spike (RTL `c4ea35f`) | simulation | 2,024,926 instructions, no difference beyond those the specification allows | [spike_lockstep.txt](verif/results/spike_lockstep.txt) |
+| Random programs compared with Spike, traps and vectored interrupts included (RTL `6f27d28`) | simulation | 2,050,000 instructions, no difference beyond those the specification allows | [spike_lockstep.txt](verif/results/spike_lockstep.txt) |
+| `SECURE=1`: random Machine- and User-mode programs with PMP and Smepmp rules compared with Spike (RTL `6f27d28`) | simulation | 2,045,328 instructions, no difference beyond those the specification allows | [spike_lockstep.txt](verif/results/spike_lockstep.txt) |
 | Divider unit against C arithmetic | simulation | 8,000,400 divides, 0 wrong | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
 | `riscv-formal`, `SECURE=0` | formal | 110 of 110 within 10 cycles (24 for `liveness`) | [formal_secure0.txt](verif/results/formal_secure0.txt) |
 | `riscv-formal`, `SECURE=1` | formal | 110 of 110 within 12 to 14 cycles (28 for `liveness`); divides also at 20 | [formal_secure1.txt](verif/results/formal_secure1.txt) |
