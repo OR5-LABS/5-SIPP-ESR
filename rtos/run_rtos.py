@@ -44,6 +44,7 @@ def sh(cmd, **kw):
 def compile_tb():
     src = [
         f"{C}/five_sipp_esr_pkg.sv", f"{C}/five_sipp_esr_alu.sv", f"{C}/five_sipp_esr_regfile.sv",
+        f"{C}/five_sipp_esr_bitmanip.sv",
         f"{C}/five_sipp_esr_muldiv.sv", f"{C}/five_sipp_esr_csr.sv", f"{C}/five_sipp_esr_rvc.sv",
         f"{C}/five_sipp_esr_immgen.sv", f"{C}/five_sipp_esr_branch.sv", f"{C}/five_sipp_esr_decode.sv",
         f"{R}/five_sipp_esr_trigger.sv", f"{R}/five_sipp_esr_core.sv",

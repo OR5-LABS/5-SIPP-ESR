@@ -13,3 +13,8 @@ Divider unit alone, compared with C arithmetic:
 8000400 divides, 0 wrong, latency 2..19
 
 Certification: act_secure0.txt, act_secure1.txt
+
+Repository regression (run_tests.sh, tests/expected.txt): sim, cosim, rvfi, debug, trigger, priv, axi, ecc, fpga, rtos pass.
+Two corrections to the test files were needed, none to the RTL: the FreeRTOS file list did not name five_sipp_esr_bitmanip.sv
+(so the FreeRTOS demo had not been run since that unit was added), and the expected number of privileged tests was out of date.
+FreeRTOS demo: queue order, semaphore, preemption pass; with the tick disabled it stalls, as it should.

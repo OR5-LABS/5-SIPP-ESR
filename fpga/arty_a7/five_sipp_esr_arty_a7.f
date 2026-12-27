@@ -2,6 +2,7 @@
 +incdir+../../rtl/common
 ../../rtl/common/five_sipp_esr_pkg.sv
 ../../rtl/common/five_sipp_esr_alu.sv
+../../rtl/common/five_sipp_esr_bitmanip.sv
 ../../rtl/common/five_sipp_esr_regfile.sv
 ../../rtl/common/five_sipp_esr_muldiv.sv
 ../../rtl/common/five_sipp_esr_csr.sv
