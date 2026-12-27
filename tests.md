@@ -16,16 +16,16 @@ Every test run on the present core. "Formal" means that the checked property hol
 
 | Test | Method | Result | Record |
 | :--- | :--- | :--- | :--- |
-| Regression: smoke, co-simulation, trace, debug, triggers, privilege, AXI bridge, ECC unit, FPGA top, FreeRTOS (`run_tests.sh`) | simulation | 10 of 10 groups |  |
+| Regression: smoke, co-simulation, trace, debug, triggers, trigger priority, interrupts, privilege, AXI bridge, ECC unit, FPGA top, FreeRTOS (`run_tests.sh`) | simulation | 12 of 12 groups |  |
 | RISC-V architecture tests, `riscv-arch-test` `ff048d2`, Sail 0.17.1 | simulation | 188 of 188; `SECURE=1` 268 of 268 | [act_secure1.txt](verif/results/act_secure1.txt) |
-| Upstream `riscv-tests` `d11abcf` | simulation | 111 of 113; `SECURE=1` 112 of 113 | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
-| Random Machine-mode programs with traps and timer interrupts, in lockstep with an instruction-set model | simulation | 2,000,000 instructions in each configuration, 0 mismatches | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
+| Upstream `riscv-tests` `d11abcf` | simulation | 111 of 113; `SECURE=1` 112 of 113 | [final_6f27d28.txt](verif/results/final_6f27d28.txt) |
+| Random Machine-mode programs with traps and timer interrupts, in lockstep with an instruction-set model | simulation | 2,000,000 instructions in each configuration, 0 mismatches | [final_6f27d28.txt](verif/results/final_6f27d28.txt) |
 | Random programs compared with Spike, traps and vectored interrupts included (RTL `6f27d28`) | simulation | 2,050,000 instructions, no difference beyond those the specification allows | [spike_lockstep.txt](verif/results/spike_lockstep.txt) |
 | `SECURE=1`: random Machine- and User-mode programs with PMP and Smepmp rules compared with Spike (RTL `6f27d28`) | simulation | 2,045,328 instructions, no difference beyond those the specification allows | [spike_lockstep.txt](verif/results/spike_lockstep.txt) |
 | Divider unit against C arithmetic | simulation | 8,000,400 divides, 0 wrong | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
-| `riscv-formal`, `SECURE=0` | formal | 110 of 110 within 10 cycles (24 for `liveness`) | [formal_secure0.txt](verif/results/formal_secure0.txt) |
-| `riscv-formal`, `SECURE=1` | formal | 110 of 110 within 12 to 14 cycles (28 for `liveness`); divides also at 20 | [formal_secure1.txt](verif/results/formal_secure1.txt) |
-| PMP access faults, `SECURE=1` | formal | proven for any number of cycles with Smepmp unused; 7 of 7 planted faults found | [formal_pmp.txt](verif/results/formal_pmp.txt) |
+| `riscv-formal`, `SECURE=0`, RTL `94d27e5`, repeat on `6f27d28` running | formal | 110 of 110 within 10 cycles (24 for `liveness`) | [formal_secure0.txt](verif/results/formal_secure0.txt) |
+| `riscv-formal`, `SECURE=1`, RTL `94d27e5`, repeat on `6f27d28` running | formal | 110 of 110 within 12 to 14 cycles (28 for `liveness`); divides also at 20 | [formal_secure1.txt](verif/results/formal_secure1.txt) |
+| PMP access faults, `SECURE=1` | formal | proven for any number of cycles with Smepmp unused; 20 of 20 planted faults found | [formal_pmp.txt](verif/results/formal_pmp.txt) |
 | CoreMark and Dhrystone at 105 MHz, `SECURE=0` | board | validated | [results](fpga/arty_bench/results/) |
 
 ---
@@ -55,6 +55,7 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 | `build.sh:rvfi` | **RVFI trace** | Consistency of the retirement trace, with a negative control | 2 PASS line(s) | `0` | **PASS** |
 | `build.sh:debug` | **Debug module** | Halt, resume, single step, register and memory access over JTAG | 1 PASS line(s) | `0` | **PASS** |
 | `build.sh:trigger` | **Triggers** | Execution breakpoints and data watchpoints (`mcontrol6`) | 1 PASS line(s) | `0` | **PASS** |
+| `build.sh:irq` | **Interrupts** | Interrupts enabled by a CSR write or `MRET`, `FENCE.I`, vectored traps, an idle loop, debug halt and single step | 9 PASS line(s) | `0` | **PASS** |
 | `build.sh:trigprio` | **Trigger priority** | 58 runs: triggers against exceptions, a pending interrupt, CSR writes and `MRET` of the same instruction, in M- and U-mode, for both trigger actions | 1 PASS line(s) | `0` | **PASS** |
 | `build.sh:priv` | **Privileged architecture** | 18 programs: U-mode, PMP, Smepmp, vectored traps, `WFI` with `TW` | 19 PASS line(s) | `0` | **PASS** |
 | `build.sh:axi` | **AXI4-Lite bridge** | The standalone bridge module | 1 PASS line(s) | `0` | **PASS** |
@@ -66,7 +67,7 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 
 ## 3. RISC-V ISA and Architecture Test Suites
 
-RTL simulation (Verilator) of the final RTL, commit `94d27e5`, in both configurations.
+RTL simulation (Verilator) of the final RTL, commit `6f27d28`, in both configurations.
 
 | Suite | `SECURE=0` | `SECURE=1` |
 | :--- | :---: | :---: |
@@ -82,12 +83,12 @@ Failing `riscv-tests`, both because of a feature the configuration does not have
 **Divider:** 8,000,400 divides and remainders on the unit alone, random and corner cases, compared with C arithmetic: 0 wrong, 2 to 19 cycles.
 
 Per-extension counts: [verif/results/](verif/results/). 
-**Formal checks** (`riscv-formal`, RTL `94d27e5`, results in [verif/results/](verif/results/)):
+**Formal checks** (`riscv-formal`, RTL `94d27e5`, repeat on `6f27d28` running, results in [verif/results/](verif/results/)):
 
 | Check | Result |
 | :--- | :--- |
 | `SECURE=0`: consistency, RV32IMC, bit manipulation, `liveness` | 7/7, 70/70, 32/32, 1/1; 10 cycles from reset, 24 for `liveness` |
-| `SECURE=1`: an access fault is reported exactly when the PMP rules deny the access, and a denied access never reaches the bus or a register | proven for any number of cycles, assuming `mseccfg` stays 0 (Smepmp unused); 7 of 7 planted faults found |
+| `SECURE=1`: an access fault is reported exactly when the PMP rules deny the access, and a denied access never reaches the bus or a register | proven for any number of cycles, assuming `mseccfg` stays 0 (Smepmp unused); 20 of 20 planted faults found |
 | `SECURE=1`: consistency, RV32IMC, bit manipulation, `liveness` | 7/7, 70/70, 32/32, 1/1; 12 cycles from reset for instructions, 14 for consistency, 28 for `liveness`. A checked instruction that ends in a PMP access fault is excluded; the proof above covers it |
 | `SECURE=1`: divides and remainders again | 4/4 at 20 cycles, deep enough for a quotient that arrives during the second PMP lookup |
 

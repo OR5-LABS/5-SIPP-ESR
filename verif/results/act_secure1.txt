@@ -1,5 +1,5 @@
 Certification tests (riscv-arch-test ff048d2, Sail 0.17.1), 5-SIPP-ESR SECURE=1
-RTL commit 94d27e5, hash 4ac349e8111d8a41, simulated with Verilator 5.036
+RTL commit 6f27d28, hash f54bb1225bb1074d, simulated with Verilator 5.036
 
 priv/Exceptions              8/8
 priv/Interrupts              22/22

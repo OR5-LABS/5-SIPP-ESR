@@ -84,11 +84,11 @@ Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg
 | :--- | :--- |
 | RISC-V architecture tests (`riscv-arch-test`, Sail reference) | **188 / 188**; `SECURE=1` **268 / 268** |
 | Random Machine-mode programs in lockstep with a reference model | 2 million instructions per configuration, 0 mismatches |
-| Bounded formal verification (`riscv-formal`) | **110 / 110** checks; `SECURE=1` **110 / 110** |
+| Bounded formal verification (`riscv-formal`), RTL `94d27e5`, repeat running | **110 / 110** checks; `SECURE=1` **110 / 110** |
 | PMP access faults, `SECURE=1` | proven for any number of cycles (Smepmp unused) |
 | Divider against C arithmetic | 8 million divides, 0 errors |
 | Upstream `riscv-tests` | 111 / 113; `SECURE=1` 112 / 113 |
-| Regression and FreeRTOS suite | 10 / 10 groups |
+| Regression and FreeRTOS suite | 12 / 12 groups |
 | Hardware | CoreMark and Dhrystone validated on the Arty A7-100T, default configuration |
 
 Versions, compiler flags, configurations and logs behind each result: [tests.md](tests.md).
