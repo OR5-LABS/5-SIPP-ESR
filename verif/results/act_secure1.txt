@@ -1,10 +1,10 @@
 Certification tests (riscv-arch-test ff048d2, Sail 0.17.1), 5-SIPP-ESR SECURE=1
-RTL commit and hash: c65ed51 b7ef9459914d510e. Verilator 5.036.
+RTL commit 94d27e5, hash 4ac349e8111d8a41, simulated with Verilator 5.036
 
 priv/Exceptions              8/8
 priv/Interrupts              22/22
 priv/PMP                     61/61
-priv/Sm                      25/27
+priv/Sm                      27/27
 priv/U                       8/8
 rv32i/I                      39/39
 rv32i/M                      8/8
@@ -21,22 +21,7 @@ rv32i/Zicond                 2/2
 rv32i/Zicsr                  6/6
 rv32i/Zifencei               1/1
 rv32i/Zmmul                  4/4
-TOTAL 266/268 passed
-FAIL priv/Sm/Sm_mcsr_access-00.elf
-    RVCP: Test Info: "test: 553; cg: Sm_mcsr_cg; cp: cp_mcsr_access; bin: medeleg_csrrw1"
-    RVCP: Instruction: 0x30241073
-    RVCP: Register: x13
-    RVCP: Bad Value:      0x000dbbfe
-    RVCP: Expected Value: 0x000dbbaa
-    [VTOP] exit code=1 cycles=3999 instructions=3300
-FAIL priv/Sm/Sm_mcsr_walk-00.elf
-    RVCP: Test Info: "test: 889; cg: Sm_mcsr_cg; cp: cp_mcsrwalk; bin: medeleg_set_bit_0"
-    RVCP: Instruction: 0x30202373
-    RVCP: Register: x6
-    RVCP: Bad Value:      0x00000000
-    RVCP: Expected Value: 0x000dbbfe
-    [VTOP] exit code=1 cycles=4797 instructions=3868
+TOTAL 268/268 passed
 
-Both failures are medeleg. The privileged spec says it should not exist without S-mode; this core
-has it for its non-standard user-trap extension. With that extension and its CSRs removed from a
-copy of the RTL, the same tests pass 268/268.
+verif/tb/hint_test.S (compressed HINT encodings): PASS
+Smepmp, triggers, debug and USER_TRAPS=1 have no tests in this suite.

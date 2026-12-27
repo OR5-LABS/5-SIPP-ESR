@@ -1,5 +1,5 @@
 Certification tests (riscv-arch-test ff048d2, Sail 0.17.1), 5-SIPP-ESR SECURE=0
-RTL commit and hash: c65ed51 b7ef9459914d510e. Verilator 5.036.
+RTL commit 94d27e5, hash 4ac349e8111d8a41, simulated with Verilator 5.036
 
 priv/Exceptions              7/7
 priv/Interrupts              12/12
@@ -20,3 +20,6 @@ rv32i/Zicsr                  6/6
 rv32i/Zifencei               1/1
 rv32i/Zmmul                  4/4
 TOTAL 188/188 passed
+
+verif/tb/hint_test.S (compressed HINT encodings): PASS
+Smepmp, triggers, debug and USER_TRAPS=1 have no tests in this suite.
