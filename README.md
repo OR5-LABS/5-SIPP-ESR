@@ -34,7 +34,6 @@
 | **Microarchitecture** | 5-stage in-order pipeline (`IF` → `ID` → `EX` → `MEM` → `WB`) with full forwarding |
 | **Branch Prediction** | 512-entry gshare + 128-entry BTB + 8-entry RAS |
 | **Privilege Modes** | Machine (M); optional User (U) in `SECURE` configuration |
-| **Security & Memory Protection** | 8-region PMP + Smepmp (`mseccfg`: MML, MMWP, RLB) |
 | **Reliability** | SECDED (39, 32) register file as a separate, unit-tested module; **the core does not use it yet** |
 | **Bus Interfaces** | Synchronous-read memory ports (address one cycle before data, no wait states). The AXI4-Lite bridge is a standalone module: the core has no wait input, so it cannot be connected yet |
 | **Debug & Triggers** | RISC-V External Debug via JTAG (debug spec 0.13, DTM + DM) + `Sdtrig` |
@@ -44,14 +43,11 @@
 
 ## Features
 
-- **5-Stage Pipelined Execution:** Single-issue `IF → ID → EX → MEM → WB` execution with full operand forwarding and hazard detection
-- **Standard extensions:** `I`, `M`, `A`, `C`, `B` (`Zba`/`Zbb`/`Zbs`), `Zbc`, `Zicond`, `Zcb`, `Zicsr`, and `Zifencei`
-- **Dynamic Branch Prediction:** 512-entry gshare pattern history table, 128-entry BTB, and 8-entry return address stack
-- **Two-Tier Trust Model (`SECURE` Build):** Optional `SECURE` build adds User privilege mode, an 8-region Physical Memory Protection (PMP) unit with **Smepmp** (`MML`, `MMWP`, `RLB`), with instruction, load and store checks. User-level trap delegation (the withdrawn `N` draft) is a separate option, off by default
-- **Hardware-Resolved Misalignment:** Unaligned loads and stores are handled natively in hardware
-- **RISC-V External Debug & Triggers:** JTAG DTM + Debug Module (0.13 spec) and `Sdtrig` (`mcontrol6`) execution breakpoints and data watchpoints
-- **FreeRTOS:** port with preemptive multitasking, tested in simulation
-- **Clean Synthesizable RTL:** Pure SystemVerilog with no proprietary IP, simulated with Verilator and Icarus Verilog and run on the Digilent Arty A7-100T
+- **Misaligned loads and stores** complete in hardware
+- **Triggers:** execution breakpoints and data watchpoints (`mcontrol6`)
+- **FreeRTOS** port with preemptive multitasking, tested in simulation
+- **User-level trap delegation** (the withdrawn `N` draft) is a separate option, off by default
+- **Plain SystemVerilog** without proprietary IP
 
 ---
 
@@ -107,29 +103,13 @@ The full test report, with the versions, configurations and logs behind each res
 | **Icarus Verilog** | 12.0 or later | Core simulation (`iverilog` / `vvp`) for AXI, ECC, and RTOS |
 | **Python** | 3.10 or later | Test-program builders and co-simulation |
 | **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling RTOS, SECURE tests, and FPGA firmware |
-| **Vivado** | 2023.2 *(optional)* | FPGA synthesis and implementation for Digilent Arty A7-100T (xc7a100tcsg324-1) |
+| **Vivado** | 2023.2 *(optional)* | FPGA builds |
 
 Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 
 ---
 
 ## Build & Test
-
-A single top-level **Makefile** covers the most common workflows. For fine-grained control every action is also available directly through `build.sh`.
-
-### Makefile targets
-
-```bash
-make              # compile RTL + run self-checking smoke test
-make debug        # JTAG DTM + RISC-V Debug Module verification
-make trigger      # Sdtrig hardware breakpoints and watchpoints
-make priv         # SECURE config: M/U privilege, PMP, Smepmp MML
-make rtos         # FreeRTOS preemptive multitasking test
-make clean        # remove simulation and build artifacts
-make help         # list all targets
-```
-
-### All `build.sh` actions
 
 ```bash
 ./build.sh sim         # compile Verilator simulator + run smoke program
@@ -146,9 +126,9 @@ make help         # list all targets
 ./run_tests.sh         # full regression battery checked against tests/expected.txt
 ```
 
-Every action exits non-zero if the testbench reports `FAIL`, `TIMEOUT`, `MISMATCH`, or does not print its `PASS` verdict.
+`make` runs the smoke test; `make help` lists the shortcuts for the other scripts.
 
-For in depth results and per-test details: **[tests.md](tests.md)**.
+Every script exits non-zero unless the test prints its `PASS` verdict.
 
 ---
 
@@ -170,10 +150,6 @@ For in depth results and per-test details: **[tests.md](tests.md)**.
 
 ```
 5-SIPP-ESR/
-├── Makefile                    top-level build & test entry point
-├── build.sh                    fine-grained simulation & test driver
-├── run_tests.sh                automated regression runner (checks against tests/expected.txt)
-├── tests.md                    verification and test report
 ├── rtl/
 │   ├── five_sipp_esr_core.sv       5-stage pipeline, forwarding, branch predictor
 │   ├── five_sipp_esr_soc.sv        minimal SoC wrapper (IMEM, DMEM, CLINT, UART)
