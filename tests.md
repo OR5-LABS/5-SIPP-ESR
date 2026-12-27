@@ -19,7 +19,7 @@ Every test run on the present core. "Formal" means that the checked property hol
 | Regression: smoke, co-simulation, trace, debug, triggers, privilege, AXI bridge, ECC unit, FPGA top, FreeRTOS (`run_tests.sh`) | simulation | 10 of 10 groups |  |
 | RISC-V architecture tests, `riscv-arch-test` `ff048d2`, Sail 0.17.1 | simulation | 188 of 188; `SECURE=1` 268 of 268 | [act_secure1.txt](verif/results/act_secure1.txt) |
 | Upstream `riscv-tests` `d11abcf` | simulation | 111 of 113; `SECURE=1` 112 of 113 | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
-| Random lockstep against an instruction-set model | simulation | 2,000,000 instructions in each configuration, 0 mismatches | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
+| Random Machine-mode programs with traps and timer interrupts, in lockstep with an instruction-set model | simulation | 2,000,000 instructions in each configuration, 0 mismatches | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
 | Divider unit against C arithmetic | simulation | 8,000,400 divides, 0 wrong | [final_94d27e5.txt](verif/results/final_94d27e5.txt) |
 | `riscv-formal`, `SECURE=0` | formal | 110 of 110 within 10 cycles (24 for `liveness`) | [formal_secure0.txt](verif/results/formal_secure0.txt) |
 | `riscv-formal`, `SECURE=1` | formal | 110 of 110 within 12 to 14 cycles (28 for `liveness`); divides also at 20 | [formal_secure1.txt](verif/results/formal_secure1.txt) |
@@ -69,7 +69,7 @@ RTL simulation (Verilator) of the final RTL, commit `94d27e5`, in both configura
 | :--- | :---: | :---: |
 | **Certification tests**, `riscv-arch-test` `ff048d2`, expected results from Sail 0.17.1 | **188/188** | **268/268** |
 | **`riscv-tests`** `d11abcf` (rv32ui, um, ua, uc, uzba, uzbb, uzbc, uzbs, uzicond, uzcb, mi) | 111/113 | 112/113 |
-| **Random lockstep** against an independent instruction-set model | 2,000,000 instructions, 0 mismatches | 2,000,000 instructions, 0 mismatches |
+| **Random lockstep** of Machine-mode programs against an independent instruction-set model | 2,000,000 instructions, 0 mismatches | 2,000,000 instructions, 0 mismatches |
 
 Failing `riscv-tests`, both because of a feature the configuration does not have:
 

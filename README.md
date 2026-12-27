@@ -87,7 +87,7 @@ Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg
 | Method | Result |
 | :--- | :--- |
 | RISC-V architecture tests (`riscv-arch-test`, Sail reference) | **188 / 188**; `SECURE=1` **268 / 268** |
-| Random-instruction lockstep against a reference model | 2 million instructions per configuration, 0 mismatches |
+| Random Machine-mode programs in lockstep with a reference model | 2 million instructions per configuration, 0 mismatches |
 | Bounded formal verification (`riscv-formal`) | **110 / 110** checks; `SECURE=1` **110 / 110** |
 | PMP access faults, `SECURE=1` | proven for any number of cycles (Smepmp unused) |
 | Divider against C arithmetic | 8 million divides, 0 errors |
