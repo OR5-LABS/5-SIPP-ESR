@@ -3,7 +3,7 @@ build.sh:cosim 0 1 0
 build.sh:rvfi 0 2 0
 build.sh:debug 0 1 0
 build.sh:trigger 0 1 0
-build.sh:priv 0 14 0
+build.sh:priv 0 19 0
 build.sh:axi 0 1 0
 build.sh:ecc 0 1 0
 build.sh:fpga 0 1 0
