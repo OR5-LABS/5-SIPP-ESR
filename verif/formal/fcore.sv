@@ -14,6 +14,7 @@ module fcore (
   output wire        imem_en, dmem_re, dmem_we,
   output wire [3:0]  dmem_be,
   output wire        halted,
+  output reg         acc_fault,       // the retiring instruction ended in an access fault (cause 1, 5, 7)
   output wire        rvfi_valid,
   output wire [63:0] rvfi_order,
   output wire [31:0] rvfi_insn,
@@ -41,4 +42,12 @@ module fcore (
     .rvfi_rs1_addr, .rvfi_rs2_addr, .rvfi_rs1_rdata, .rvfi_rs2_rdata, .rvfi_rd_addr, .rvfi_rd_wdata,
     .rvfi_pc_rdata, .rvfi_pc_wdata, .rvfi_mem_addr, .rvfi_mem_rmask, .rvfi_mem_wmask,
     .rvfi_mem_rdata, .rvfi_mem_wdata);
+
+  // Follows the instruction EX -> MEM -> WB with the same enables as rvfi_trap. The core
+  // itself is not changed: the cause is read where it is decided.
+  reg af_mem;
+  always @(posedge clk) if (!u_core.mem_beat_stall) begin
+    af_mem    <= u_core.arch_trap && (u_core.arch_cause == 4'd1 || u_core.arch_cause == 4'd5 || u_core.arch_cause == 4'd7);
+    acc_fault <= af_mem;
+  end
 endmodule

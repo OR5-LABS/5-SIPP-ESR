@@ -7,7 +7,8 @@ run inside `rtl/`, first 16 digits).
 | Stage | Entry point | What it shows | What it does not show |
 |---|---|---|---|
 | Certification tests | `act/` | The RISC-V Architectural Certification Tests (the successor of riscof), self-checking ELFs whose expected values come from the Sail reference model | Not a full verification: directed tests only. Smepmp, triggers and debug have no tests there |
-| Bounded formal | `formal/` | riscv-formal checks on the RVFI port: no counterexample within the stated number of cycles from reset, for any program and any memory contents | Not an unbounded proof. Multiply/divide arithmetic is replaced by riscv-formal's alternative operations; atomics and CSR contents are not modelled; no program arms a trigger or a PMP rule; predictor tables are shrunk |
+| Bounded formal | `formal/` | riscv-formal checks on the RVFI port: no counterexample within the stated number of cycles from reset, for any program and any memory contents | Not an unbounded proof. Multiply/divide arithmetic is replaced by riscv-formal's alternative operations; atomics and CSR contents are not modelled; no program arms a trigger or writes `mseccfg`; with SECURE=1 a checked instruction that ends in a PMP access fault is excluded (see the PMP proof); predictor tables are shrunk |
+| PMP proof | `formal/pmp_run.sh` | Unbounded proof (k-induction) that access faults are exactly what the PMP rules demand and that a denied access has no effect, SECURE=1 | Smepmp (`mseccfg` is assumed 0), the value of `mtval` |
 | Spike lockstep | `lockstep/` | Random programs from riscv-dv's Python generator, every retired instruction compared with Spike (PC, encoding, privilege, register write, store) | No asynchronous interrupts; counter values are not compared |
 | Lint | `lint.sh` | Verilator `-Wall` without unreviewed messages | - |
 

@@ -1,0 +1,26 @@
+riscv-formal c992aa6, bounded checks, 5-SIPP-ESR SECURE=1
+RTL commit 94d27e5, hash 4ac349e8111d8a41. Run in progress; the counts follow when it is finished.
+
+First attempt, depth 10: 7 consistency checks passed, the first 7 instruction checks failed and
+the run was stopped:
+  insn_add_ch0 FAIL 37
+  insn_addi_ch0 FAIL 35
+  insn_and_ch0 FAIL 34
+  insn_andi_ch0 FAIL 40
+  insn_auipc_ch0 FAIL 41
+  insn_beq_ch0 FAIL 37
+  insn_bge_ch0 FAIL 46
+Cause: the setup, not the core. It assumed that no PMP rule is ever written. In U-mode a fetch
+that matches no PMP entry must fault, so every U-mode instruction ended with cause 1, which
+riscv-formal's instruction models do not know. The 7 consistency checks of that attempt saw no
+U-mode instruction that completes.
+
+Corrected setup:
+- Any PMP rules may be written.
+- Excluded, in the instruction checks only: the one instruction being checked, if it ends in an
+  access fault (cause 1, 5 or 7). Other traps, U-mode, and access faults of earlier instructions
+  are all included. The excluded case is covered by the proof in formal_pmp.txt.
+- Depth 12 instead of 10 for the instruction checks: from reset, the first U-mode instruction
+  can complete in cycle 11, so depth 10 could not have checked U-mode.
+- Not empty: with this restriction both an M-mode and a U-mode instruction without a trap are
+  reachable at the checked cycle (checked for add and lw so far).

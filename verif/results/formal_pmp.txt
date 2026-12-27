@@ -1,0 +1,31 @@
+PMP access faults, 5-SIPP-ESR SECURE=1: proof
+RTL commit 94d27e5, hash 4ac349e8111d8a41 (RTL not changed for this). OSS CAD Suite 2026-12-26.
+verif/formal/pmp_run.sh <rtl> <work dir> prove 3      result: successful proof by k-induction
+
+Proven for any number of cycles, any program, any PMP rules (locked ones too), MPRV, interrupts
+and triggers. The rules are modelled a second time from the privileged specification:
+  A  an access fault is reported only if the PMP rules deny the access, with the right cause
+     (1 fetch, 5 load or LR, 7 store, SC or AMO)
+  B  a denied access always traps; a denied fetch always with cause 1
+  C  a denied fetch, load, store or atomic makes no data-bus access, in either beat; every
+     data-bus access that is made is allowed by the rules
+  D  an instruction with an access fault writes no register
+  E  a denied fetch changes no CSR and does not execute MRET
+Instructions and accesses that span two words are included.
+
+Assumptions: mseccfg stays 0, so Smepmp is NOT covered. The external debugger is quiet. Memories
+have no wait states. Predictor tables are shrunk, and multiply and divide use riscv-formal's
+alternative arithmetic; neither takes part in these properties. The value written to mtval is not
+checked here (the certification tests check it).
+
+Every case is reachable (pmp_run.sh ... cover 14), so no property holds only because its case
+cannot happen.
+
+Planted bugs, each in a copy of the RTL, each found as a counterexample from reset:
+  TOR upper bound included                    B_data, C_deny, C_write   cycle 5
+  NAPOT region of half size                   B_fetch                   cycle 5
+  locked entry does not bind M-mode           B_fetch, C_deny           cycle 5
+  second word of a fetch not checked          B_fetch                   cycle 8
+  denied store reaches the bus                C_deny, C_write           cycle 5
+  denied instruction writes its register      I_af_mem                  cycle 6
+  MPRV ignored                                B_data, C_deny, C_read    cycle 5
