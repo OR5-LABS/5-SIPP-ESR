@@ -99,7 +99,7 @@ A bounded check means that no counterexample exists within that many cycles; it 
 
 All performance numbers reported below represent **measured execution values** taken from runs on the Digilent Arty A7-100T FPGA. Workloads not implemented in the repository repertoire are explicitly marked as *Not in bare-metal test repertoire*:
 
-### Current core (FPGA, Arty A7-100T, 105 MHz, RTL commit `94d27e5`)
+### Current core (FPGA, Arty A7-100T, 105 MHz, RTL commit `6f27d28`)
 
 | Benchmark | Flags (GCC 14.2, `rv32im_zicsr`, `ilp32`) | Score |
 | :--- | :--- | :---: |
@@ -144,17 +144,17 @@ Benchmark SoC, firmware sources and board logs: `fpga/arty_bench/`. The previous
 
 ## 6. Physical FPGA Implementation & Resource Characterization (Digilent Arty A7-100T)
 
-> Core alone (default configuration), from the 105 MHz implementation of the benchmark design. RTL commit `94d27e5`.
+> Core alone (default configuration), from the 105 MHz implementation of the benchmark design. RTL commit `6f27d28`.
 
 Synthesized and characterized with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`):
 
 | Resource Metric | Hardware Allocation | Utilization Details | Fits Target |
 | :--- | :---: | :--- | :---: |
-| **Slice LUTs** | **5,319** | 5,065 Logic, 254 Memory LUTs / LUTRAM | **PASS** |
-| **Flip-Flops (Registers)** | **1,937** | Dedicated sequential registers | **PASS** |
+| **Slice LUTs** | **5,121** | 4,867 Logic, 254 Memory LUTs / LUTRAM | **PASS** |
+| **Flip-Flops (Registers)** | **1,933** | Dedicated sequential registers | **PASS** |
 | **DSP Slices (DSP48E1)** | **4** | Dedicated DSP hardware multiply/accumulate blocks | **PASS** |
 | **Block RAM (BRAM)** | **0** | Embedded Block RAM allocation | **PASS** |
-| **Total LUT Utilization** | **8.4%** | Percentage of available Artix-7 100T resources | **PASS** |
+| **Total LUT Utilization** | **8.1%** | Percentage of available Artix-7 100T resources | **PASS** |
 
 ---
 

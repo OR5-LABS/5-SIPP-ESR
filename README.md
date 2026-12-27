@@ -71,8 +71,8 @@ Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg
 | | |
 | :--- | :---: |
 | Clock (timing met) | 105 MHz |
-| LUTs | 5,319 |
-| Registers | 1,937 |
+| LUTs | 5,121 |
+| Registers | 1,933 |
 | DSP blocks | 4 |
 | Block RAM | 0 |
 
