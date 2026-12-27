@@ -60,7 +60,7 @@ Measured on a Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.
 | CoreMark, `rv32im` | **3.658 CoreMark/MHz** | 384.2 CoreMark |
 | Dhrystone 2.1 | **1.724 DMIPS/MHz** | 181.1 DMIPS |
 
-Board logs: [fpga/arty_bench/results/](fpga/arty_bench/results/). Compiler flags: [tests.md](tests.md). To reproduce the scores: [fpga/arty_bench/](fpga/arty_bench/).
+Board logs, benchmark sources and build scripts: [fpga/arty_bench/](fpga/arty_bench/).
 
 ---
 
@@ -91,7 +91,7 @@ Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg
 | Regression and FreeRTOS suite | 10 / 10 groups |
 | Hardware | CoreMark and Dhrystone validated on the Arty A7-100T, default configuration |
 
-The full test report, with the versions, configurations and logs behind each result, is in [tests.md](tests.md).
+Versions, compiler flags, configurations and logs behind each result: [tests.md](tests.md).
 
 ---
 
