@@ -166,14 +166,16 @@ module five_sipp_esr_decode
       end
       OP_SYSTEM: begin
         if (funct3==3'b000) begin
-          unique case (sys_imm12)
+          if ({instr[19:15], instr[11:7]} != 10'd0) illegal=1;   // rs1 and rd must be zero
+          else unique case (sys_imm12)
             12'h000:is_ecall=1; 12'h001:is_ebreak=1; 12'h302:is_mret=1;
             12'h105: ;                       // WFI: legal, completes at once (hint)
             default:illegal=1;
           endcase
-        end else begin is_csr=1; reg_we=1; wb_sel=WB_CSR; end
+        end else if (funct3==3'b100) illegal=1;                   // no CSR instruction
+        else begin is_csr=1; reg_we=1; wb_sel=WB_CSR; end
       end
-      OP_FENCE: ; // nop
+      OP_FENCE: if (funct3[2:1]!=2'b00) illegal=1;                // FENCE: nop, FENCE.I: see the core
       default: illegal=1;
     endcase
   end

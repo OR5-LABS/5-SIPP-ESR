@@ -53,6 +53,9 @@ jobs:
       - name: Hardware triggers (Sdtrig)
         run: bash build.sh trigger
 
+      - name: Undefined SYSTEM and MISC-MEM codes
+        run: bash build.sh undef
+
       # SECURE build: M/U privilege, PMP, Smepmp MML, user-trap delegation.
       - name: SECURE privilege / PMP tests
         run: bash build.sh priv

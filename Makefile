@@ -1,6 +1,6 @@
 # Makefile -- top-level entry point for 5-SIPP-ESR workflows
 
-.PHONY: all sim cosim rvfi debug trigger priv axi ecc rtos fpga test clean help
+.PHONY: all sim cosim rvfi debug trigger undef priv axi ecc rtos fpga test clean help
 
 all: sim
 
@@ -18,6 +18,9 @@ debug:
 
 trigger:
 	./build.sh trigger
+
+undef:
+	./build.sh undef
 
 priv:
 	./build.sh priv
@@ -49,6 +52,7 @@ help:
 	@echo "  make rvfi         check RISC-V Formal Interface invariants on retirement"
 	@echo "  make debug        test JTAG Debug Module"
 	@echo "  make trigger      verify Sdtrig hardware breakpoints and watchpoints"
+	@echo "  make undef        undefined SYSTEM and MISC-MEM codes must trap"
 	@echo "  make priv         run SECURE config tests (M/U privilege, PMP, Smepmp MML)"
 	@echo "  make axi          test AXI4-Lite master bridge (Icarus)"
 	@echo "  make ecc          unit-test standalone SECDED ECC register file (Icarus)"

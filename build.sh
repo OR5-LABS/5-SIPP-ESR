@@ -2,7 +2,7 @@
 # ============================================================================
 # 5-SIPP-ESR build & test driver (Verilator; Icarus Verilog for axi/ecc/rtos).
 #
-#   ./build.sh [sim|cosim|rvfi|debug|trigger|irq|priv|axi|ecc|rtos|fpga|clean]
+#   ./build.sh [sim|cosim|rvfi|debug|trigger|irq|undef|priv|axi|ecc|rtos|fpga|clean]
 #
 # 5-SIPP-ESR is the clean, golden-co-simulated 5-stage in-order RV32IMAC(+B) core.
 # The datapath leaf cells (ALU / muldiv / regfile / CSR / RVC / immgen / branch
@@ -183,6 +183,30 @@ if [[ "$ACTION" == "trigprio" ]]; then
     [[ "$r" == "RESULT: PASS" ]] || { fail=$((fail+1)); echo "  $t action=$a ${r:-no verdict}"; }
   done; done
   [[ $fail -eq 0 ]] && echo "trigprio: PASS ($n cases)" || { echo "trigprio: $fail of $n cases FAIL"; exit 1; }
+  exit 0
+fi
+
+if [[ "$ACTION" == "undef" ]]; then
+  # Undefined codes of SYSTEM and MISC-MEM (sw/undef) must trap: default SoC, then the SECURE core in M- and U-mode.
+  echo "Building 5-SIPP-ESR tests of undefined codes..."
+  TCP=$(find_gcc)
+  $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr_undef \
+    "${CELLS[@]}" "${CORE[@]}" "${SOC[@]}" tb/tb_five_sipp_esr.sv > sim/undef_build.log 2>&1 || { tail -20 sim/undef_build.log; exit 1; }
+  $VERILATOR -I"$C" -I"$R" --Mdir sim -o tb_five_sipp_esr_priv \
+    "${CELLS[@]}" "${CORE[@]}" tb/tb_five_sipp_esr_priv.sv > sim/undef_build.log 2>&1 || { tail -20 sim/undef_build.log; exit 1; }
+  fail=0
+  one() { # name, bench, verdict line, macros
+    local n=$1 tb=$2 pat=$3 b=programs/build/undef_$1; shift 3
+    "$TCP-gcc" "$@" -march=rv32imac_zicsr_zifencei -mabi=ilp32 -nostdlib -nostartfiles -static -fno-pic \
+      -Wl,--no-relax -T sw/link.ld sw/undef/undef_system.S -o $b.elf
+    "$TCP-objcopy" -O binary -j .text $b.elf $b.bin; python3 sw/bin2hex.py $b.bin $b.hex > /dev/null
+    if grep -q "$pat" <<< "$(sim/$tb +IMEM=$b.hex +MAXCYC=200000 2>&1 || true)"; then echo "  $n PASS"; else echo "  $n FAIL"; fail=1; fi
+  }
+  one default     tb_five_sipp_esr_undef '^\[TB\] PASS'
+  one secure_m    tb_five_sipp_esr_priv '^RESULT: PASS'
+  one secure_u    tb_five_sipp_esr_priv '^RESULT: PASS' -DU
+  one secure_u_tw tb_five_sipp_esr_priv '^RESULT: PASS' -DU -DTW
+  [[ $fail -eq 0 ]] || { echo "undef: FAILURES"; exit 1; }
   exit 0
 fi
 

@@ -74,7 +74,13 @@ def csr():
                 f"csrr {rd()},mcause", f"csrr {rd()},mepc", f"csrr {rd()},mtval", f"csrr {rd()},mstatus", f"csrr {rd()},misa", f"csrr {rd()},mtvec", f"csrr {rd()},minstret"]))
 def trap():
     e(R.choice(["ebreak", "c.ebreak", ".word 0xffffffff", ".word 0x0000000b", "csrr x5,0x015", "csrw mhartid,x5", f"{R.choice(AMO)}.w {rd()},{rs()},(x9)",
-                "lr.w x5,(x9)", "fence", "fence.i", "wfi"]))
+                "lr.w x5,(x9)", "fence", "fence.i", "wfi", undef(), undef()]))
+def undef():                    # undefined codes next to ECALL, EBREAK, MRET, WFI (rd or rs1 not zero), the CSR instructions and the fences
+    k = R.randrange(6); x = R.choice([0, R.randrange(32)]); d = R.choice(W)
+    if k < 4: f = R.choice([1 << R.randrange(10), R.randrange(1, 1024)]); v = R.choice([0x73, 0x100073, 0x30200073, 0x10500073]) | (f & 31) << 7 | (f >> 5) << 15
+    elif k == 4: v = R.choice([0x300, 0x340, 0x341, 0x342, 0xF14]) << 20 | x << 15 | 4 << 12 | d << 7 | 0x73
+    else: v = R.choice([0, R.getrandbits(12)]) << 20 | x << 15 | R.randrange(2, 8) << 12 | R.choice([0, d]) << 7 | 0x0F
+    return f".word 0x{v:08x}"
 def body(n):
     s = len(out)
     while len(out) - s < n: R.choices([simple, branch, cbranch, loop, call, indirect, csr, trap], [70, 9, 6, 3, 4, 2, 3, 2])[0]()
