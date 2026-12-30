@@ -21,6 +21,8 @@ divergence is reported at the first mismatching instruction.
   Module.
 - `build.sh trigger` — execute breakpoint + load/store watchpoint, with
   near-miss negative controls.
+- `build.sh undef` — reserved codes next to `ECALL`, `EBREAK`, `MRET`, `WFI`, the CSR
+  instructions and the fences raise an illegal-instruction exception, in M- and U-mode.
 - `build.sh axi` — AXI4-Lite bridge word/sub-word integrity (`OKAY` responses).
 - `build.sh priv` — SECURE M/U privilege, user-trap delegation, PMP (including
   atomics) and Smepmp machine-mode-lockdown (`mseccfg.MML`) directed tests.

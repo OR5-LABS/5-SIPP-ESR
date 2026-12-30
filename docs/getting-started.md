@@ -34,6 +34,7 @@ Expected output:
 | `build.sh rvfi` | build the RVFI (RISC-V Formal Interface) self-check |
 | `build.sh debug` | JTAG / Debug-Module self-check (halt / GPR access / resume / single-step) |
 | `build.sh trigger` | hardware breakpoint / watchpoint self-check |
+| `build.sh undef` | undefined `SYSTEM` and `MISC-MEM` codes must trap |
 | `build.sh axi` | AXI4-Lite master bridge, exercised against a slave-memory BFM |
 | `build.sh priv` | `SECURE` config: M/U privilege, user-trap delegation + PMP directed tests |
 | `build.sh rtos` | build and run the FreeRTOS preemptive multitasking demo |

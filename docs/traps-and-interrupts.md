@@ -10,7 +10,7 @@ is recorded in `mepc` (or `uepc` for a delegated user trap).
 |-------|-----------|
 | 0 | instruction address misaligned |
 | 1 | instruction access / PMP fault |
-| 2 | illegal instruction |
+| 2 | illegal instruction: every code that no implemented extension defines, a CSR that does not exist or is not accessible |
 | 3 | breakpoint (`EBREAK`, or a hardware trigger) |
 | 5 | load access / PMP fault |
 | 7 | store/AMO access / PMP fault |

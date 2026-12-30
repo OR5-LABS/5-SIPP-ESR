@@ -71,7 +71,7 @@ Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg
 | | |
 | :--- | :---: |
 | Clock (timing met) | 105 MHz |
-| LUTs | 5,121 |
+| LUTs | 5,174 |
 | Registers | 1,933 |
 | DSP blocks | 4 |
 | Block RAM | 0 |
@@ -88,7 +88,7 @@ Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg
 | PMP access faults, `SECURE=1` | proven for any number of cycles (Smepmp unused) |
 | Divider against C arithmetic | 8 million divides, 0 errors |
 | Upstream `riscv-tests` | 111 / 113; `SECURE=1` 112 / 113 |
-| Regression and FreeRTOS suite | 12 / 12 groups |
+| Regression and FreeRTOS suite | 13 / 13 groups |
 | Hardware | CoreMark and Dhrystone validated on the Arty A7-100T, default configuration |
 
 Versions, compiler flags, configurations and logs behind each result: [tests.md](tests.md).
@@ -117,6 +117,7 @@ Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 ./build.sh rvfi        # RISC-V Formal Interface trace self-check
 ./build.sh debug       # JTAG Debug Module verification
 ./build.sh trigger     # Sdtrig hardware breakpoints and watchpoints
+./build.sh undef       # undefined SYSTEM and MISC-MEM codes must trap
 ./build.sh axi         # AXI4-Lite master bridge protocol validation
 ./build.sh priv        # SECURE config tests (M/U privilege, PMP, Smepmp MML)
 ./build.sh ecc         # SECDED register file unit test

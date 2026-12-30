@@ -1,5 +1,5 @@
-RTL commit 6f27d28, xc7a100tcsg324-1, Vivado 2023.2, 105 MHz
-RESULT clk=105MHz mode=full WNS=0.045 WHS=0.094
+RTL commit 0a564ba, xc7a100tcsg324-1, Vivado 2023.2, 105 MHz
+RESULT clk=105MHz mode=full WNS=0.265 WHS=0.073
 
 | Design Timing Summary
 | ---------------------
@@ -7,11 +7,11 @@ RESULT clk=105MHz mode=full WNS=0.045 WHS=0.094
 
     WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints
     -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------
-      0.045        0.000                      0                 8185        0.094        0.000                      0                 8185        3.000        0.000                       0                  2442
+      0.265        0.000                      0                 8184        0.073        0.000                      0                 8184        3.000        0.000                       0                  2444
 
 
 All user specified timing constraints are met.
 
 |    Instance    |         Module        | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
-| arty_top       |                 (top) |       5188 |       4934 |     254 |    0 | 2068 |     24 |      0 |          4 |
-|     u_core     |    five_sipp_esr_core |       5121 |       4867 |     254 |    0 | 1933 |      0 |      0 |          4 |
+| arty_top       |                 (top) |       5239 |       4985 |     254 |    0 | 2068 |     24 |      0 |          4 |
+|     u_core     |    five_sipp_esr_core |       5174 |       4920 |     254 |    0 | 1933 |      0 |      0 |          4 |
