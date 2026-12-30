@@ -5,7 +5,8 @@ value of funct3 in SYSTEM and MISC-MEM. These codes are reserved, but the core e
   ECALL, EBREAK, MRET, WFI with rd or rs1 not zero (4,092 codes)            as the instruction itself
   SYSTEM with funct3 = 4 and the address of an existing CSR (107,680 codes)  as a read of that CSR, or as a write of the value read
   MISC-MEM with funct3 = 2 to 7                                              as a fence without effect
-They now raise an illegal-instruction exception with the code in mtval. Only the decoder changed.
+The specification leaves the behaviour of reserved codes open; Spike traps them. The core now does the same: they raise an
+illegal-instruction exception with the code in mtval. Only the decoder changed.
 
 Every instruction code: all 2^30 32-bit codes and all 16-bit codes went through the decoder of the core and were compared with the
 instructions of the declared extensions (table made from riscv-opcodes; rules that a bit mask cannot express written out). Machine mode,

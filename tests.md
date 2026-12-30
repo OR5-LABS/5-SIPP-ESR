@@ -19,7 +19,7 @@ Every test run on the present core, RTL commit `0a564ba`, where no other commit 
 | Regression: smoke, co-simulation, trace, debug, triggers, trigger priority, interrupts, undefined codes, privilege, AXI bridge, ECC unit, FPGA top, FreeRTOS (`run_tests.sh`) | simulation | 13 of 13 groups |  |
 | RISC-V architecture tests, `riscv-arch-test` `ff048d2`, Sail 0.17.1 | simulation | 188 of 188; `SECURE=1` 268 of 268 | [act_secure1.txt](verif/results/act_secure1.txt) |
 | Upstream `riscv-tests` `d11abcf` | simulation | 111 of 113; `SECURE=1` 112 of 113 | [final_0a564ba.txt](verif/results/final_0a564ba.txt) |
-| Every instruction code: decoder against the declared extensions, SYSTEM also in User mode | simulation | all 32-bit and all 16-bit codes in both configurations, no undefined code executed, no defined one refused | [final_0a564ba.txt](verif/results/final_0a564ba.txt) |
+| Every instruction code: decoder against the declared extensions, SYSTEM also in User mode | simulation | all 32-bit and all 16-bit codes in both configurations, no undefined code executed, no defined one refused (harness not in this repository) | [final_0a564ba.txt](verif/results/final_0a564ba.txt) |
 | Random Machine-mode programs with traps and timer interrupts, in lockstep with an instruction-set model | simulation | 2,000,000 instructions in each configuration, 0 mismatches | [final_0a564ba.txt](verif/results/final_0a564ba.txt) |
 | Random programs compared with Spike, traps and vectored interrupts included | simulation | 2,200,000 instructions, no difference beyond those the specification allows | [spike_lockstep.txt](verif/results/spike_lockstep.txt) |
 | `SECURE=1`: random Machine- and User-mode programs with PMP and Smepmp rules compared with Spike | simulation | 2,359,228 instructions, no difference beyond those the specification allows | [spike_lockstep.txt](verif/results/spike_lockstep.txt) |
@@ -85,7 +85,7 @@ Failing `riscv-tests`, both because of a feature the configuration does not have
 
 **Divider:** 8,000,400 divides and remainders on the unit alone, random and corner cases, compared with C arithmetic: 0 wrong, 2 to 19 cycles.
 
-**Decoding errors of the previous release:** up to commit `61c1514` reserved codes were executed: `ECALL`, `EBREAK`, `MRET` and `WFI` with a non-zero `rd` or `rs1` field as the instruction itself, `SYSTEM` with `funct3` = 4 as a CSR access, `MISC-MEM` with `funct3` = 2 to 7 as a fence. They now raise an illegal-instruction exception. The directed test `build.sh undef` fails on the old RTL and passes on the new one.
+**Decoding errors of the previous release:** up to commit `61c1514` reserved codes were executed: `ECALL`, `EBREAK`, `MRET` and `WFI` with a non-zero `rd` or `rs1` field as the instruction itself, `SYSTEM` with `funct3` = 4 as a CSR access, `MISC-MEM` with `funct3` = 2 to 7 as a fence. The specification leaves the behaviour of reserved codes open; Spike traps them, and the core now does too: they raise an illegal-instruction exception. The directed test `build.sh undef` fails on the old RTL and passes on the new one.
 
 Per-extension counts: [verif/results/](verif/results/). 
 **Formal checks** (RTL `0a564ba`, results in [verif/results/](verif/results/)):
