@@ -284,8 +284,6 @@ Flags: CoreMark (unmodified EEMBC sources) `-O3 -funroll-all-loops -finline-limi
 
 The same SoC in simulation, 10 iterations of CoreMark: `rv32im` 2,732,916 ticks (3.659 CoreMark/MHz), `rv32imc` 2,844,600 ticks (3.515 CoreMark/MHz).
 
-Earlier versions: commit `3aa57f9` at 95 MHz, 3.591 CoreMark/MHz and 1.704 DMIPS/MHz; the version before it at 40 MHz, 3.600 CoreMark/MHz.
-
 ### Instruction timing
 
 Design values, taken from the RTL.
@@ -329,19 +327,7 @@ Benchmark SoC on `xc7a100tcsg324-1`, Vivado 2023.2, default configuration, 105 M
 | Main | 5.036 | 14.2.0 | - | 10 of 10 groups (`axi`, `ecc` and `rtos` use Icarus Verilog, next row) |
 | Versions of the GitHub workflow | 5.020 | 13.2.0 | 12.0 | 13 of 13 groups |
 
-## 14. Errors found and fixed
-
-| Error | Found by | Fixed in |
-| :--- | :--- | :--- |
-| Interrupts below M-mode depended on `MIE`; wrong interrupt priority; misaligned atomics and unknown CSRs did not trap; reserved fields of `mstatus`, `mie`, `pmpcfg` were kept; `mcycle` was read-only; `mtval` of a fault over two words | architecture tests | `e863f3a` |
-| `mstatus.TW` missing | architecture tests, 266 of 268 before | `c65ed51` |
-| An interrupt enabled by a CSR write or `MRET` was taken one instruction late | comparison with Spike | `c4ea35f` |
-| `mtval` of an illegal code in load or store format was the data address (SECURE) | comparison with Spike | `c4ea35f` |
-| Triggers ranked below exceptions of the same instruction; a stopped CSR write or `MRET` took effect; atomics and the `u` bit did not match | review; `trigprio` fails in 46 of 58 runs before the fix | `6f27d28` |
-| `MRET` in a word whose fetch is denied changed `mstatus` | review; now a property of the PMP proof | `6f27d28` |
-| Reserved codes of `ECALL`, `EBREAK`, `MRET`, `WFI`, SYSTEM funct3 = 4 and MISC-MEM funct3 2 to 7 were executed | check of all instruction codes, `undef` | `0a564ba` |
-
-## 15. Reproducing the results
+## 14. Reproducing the results
 
 ```bash
 ./run_tests.sh                                                                  # sections 2 and 3
