@@ -12,7 +12,8 @@ modify its state. Hardware triggers add self-hosted breakpoints and watchpoints.
 - **Single-step** — execute one instruction and re-enter debug. Interrupts are held
   off while stepping.
 - **Register & memory access** — read and write any GPR (and CSRs) through the
-  abstract command interface while halted, plus 32-bit system-bus memory access.
+  abstract command interface while halted, plus 32-bit system-bus memory access,
+  single and in blocks.
 - **`ebreak`** — with `dcsr.ebreakm` set, `ebreak` enters debug mode instead of
   trapping (in User mode too).
 

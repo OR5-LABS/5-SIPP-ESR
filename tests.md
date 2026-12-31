@@ -1,6 +1,6 @@
 # Test Report: 5-SIPP-ESR
 
-Tested RTL: commit `0a564ba`. Later commits change comments, scripts and documents. "Default" is `SECURE` = 0, "SECURE" is `SECURE` = 1.
+Tested RTL: commit `0a564ba`. Later commits change comments, scripts, documents, the ID register `marchid`, which reads zero, and the debug module outside the core. "Default" is `SECURE` = 0, "SECURE" is `SECURE` = 1.
 
 ## 1. Summary
 
@@ -39,7 +39,7 @@ Tested RTL: commit `0a564ba`. Later commits change comments, scripts and documen
 | `sim` | Smoke program: ALU, multiply, divide, branches, loads and stores, CSR, `ECALL`/`MRET` | default | 1 | pass |
 | `cosim` | The 142 retired instructions of the smoke program against a Python RV32IM model | default | 1 | pass |
 | `rvfi` | Order, next PC and `x0` writes of the RVFI trace | default | 2 | pass |
-| `debug` | Over JTAG: IDCODE, halt, registers, `misa`, `dpc`, memory, resume, single step | default | 1 | pass |
+| `debug` | Over JTAG: IDCODE, halt, registers, `misa`, `dpc`, memory, block access, error reports, resume, single step | default | 1 | pass |
 | `trigger` | Execute breakpoint and store watchpoint, each with a near miss; a stopped instruction has no effect | default | 1 | pass |
 | `trigprio` | Order of triggers, exceptions and interrupts of the same instruction | SECURE | 1 | pass |
 | `irq` | Interrupt programs, debug halt and single step against interrupts | both | 9 | pass |

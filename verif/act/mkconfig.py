@@ -34,7 +34,7 @@ p.update({
     "TRAP_ON_UNIMPLEMENTED_CSR": True,
     "MISALIGNED_LDST": True, "MISALIGNED_LDST_EXCEPTION_PRIORITY": "low",
     "MISALIGNED_MAX_ATOMICITY_GRANULE_SIZE": 0, "MISALIGNED_SPLIT_STRATEGY": "custom",
-    "MARCHID_IMPLEMENTED": True, "ARCH_ID_VALUE": 0x41535452,
+    "MARCHID_IMPLEMENTED": False,
     "MIMPID_IMPLEMENTED": False, "WFI_FINITE": True,
     "HPM_COUNTER_EN": hpm, "HPM_EVENTS": [0, 1, 2, 3, 4, 5, 6],
     "MCOUNTINHIBIT_IMPLEMENTED": False,
@@ -68,7 +68,7 @@ m["misaligned"]["exceptions"]["load_store"] = {"None": None}
 m["regions"][1]["attributes"]["misaligned_exceptions"]["load_store"] = {"None": None}
 # WFI completes at once when legal. With mstatus.TW=1 it traps in U-mode at once: a zero time
 # limit, which the privileged spec allows. "wfi_is_nop" would model a core that never times out.
-j["platform"].update({"archid": 0x41535452, "impid": 0, "wfi_is_nop": not secure})
+j["platform"].update({"archid": 0, "impid": 0, "wfi_is_nop": not secure})
 j["platform"]["reservation"].update({"reservation_set_size_exp": 2, "require_exact_reservation_addr": True,
                                      "invalidate_on_same_hart_store": True, "invalidate_on_xret": False})
 e = j["extensions"]
