@@ -1,15 +1,13 @@
 // ============================================================================
-// five_sipp_esr_core.sv — RV32IMACB (+Zicsr, Zbc), 5-stage in-order pipeline (IF ID EX MEM WB).
+// five_sipp_esr_core.sv — RV32IMACB_Zicsr_Zifencei_Zbc_Zicond_Zcb, 5-stage in-order pipeline (IF ID EX MEM WB).
 //
 //   * Full forwarding (EX/MEM, MEM/WB -> EX), one-cycle load-use stall.
-//   * Branches/jumps resolve in EX with a single redirect + 2-stage flush.
-//   * Multi-cycle M-extension via five_sipp_esr_muldiv (front-end stalls on busy).
-//   * Machine-mode traps: ECALL / EBREAK / illegal-instruction -> mtvec; MRET.
-//   * Combinational instruction + data memory ports (functional reference;
-//     the FPGA SoC wraps registered BRAM around these).
-//   * Retire trace port for golden-model co-simulation.
-//
-// Authored from scratch — this is the clean, independently-verified baseline.
+//   * Branches/jumps are checked in EX; a misprediction costs three bubbles.
+//   * Multiplies are pipelined (EX -> MEM); divides run in five_sipp_esr_muldiv and
+//     stall the pipeline.
+//   * All traps and interrupts are taken in EX.
+//   * Synchronous-read instruction and data ports, no wait states.
+//   * Retire trace port for co-simulation.
 // ============================================================================
 `include "five_sipp_esr_pkg.sv"
 
@@ -17,36 +15,33 @@ module five_sipp_esr_core
   import five_sipp_esr_pkg::*;
 #(
   parameter logic [XLEN-1:0] RESET_PC = 32'h0000_0000,
-  // User-level traps (medeleg to U-mode, URET, u* CSRs): the withdrawn "N" extension, not
-  // part of the ratified ISA. Off by default, so that a SECURE core follows the standard.
+  // User-level traps (medeleg to U-mode, URET, u* CSRs): after the "N" draft.
+  // Off by default: a SECURE core follows the ratified ISA.
   parameter bit              USER_TRAPS = 1'b0,
-  // Dynamic branch prediction (gshare BHT + BTB). Default ON — verified
-  // ISA-correct (golden co-sim MATCH
-  // (142 retires). The predictor is
-  // halfword-granular (pc[1] in the index) so RVC 4-byte branches at 2-byte-
+  // Dynamic branch prediction (gshare BHT + BTB). Default ON. The predictor is
+  // halfword-granular (pc[1] in index and tag) so RVC 4-byte branches at 2-byte-
   // aligned PCs can't alias a neighbouring compressed instruction into a false
-  // BTB hit. Set BPRED=0 for the static predict-not-taken baseline. See GAPS.md.
+  // BTB hit. Set BPRED=0 for static predict-not-taken.
   parameter bit              BPRED     = 1,
   parameter int unsigned     BHT_BITS  = 9,   // 2^9 = 512 2-bit counters
   parameter int unsigned     BTB_BITS  = 7,   // 2^7 = 128 direct-mapped entries
   parameter int unsigned     GHR_BITS  = 4,   // global history length
   // SECURE=1 adds User privilege mode (misa U) + an 8-region PMP (M/U memory
-  // isolation on the 5-stage fetch + load/store paths) + RV32 'N' user-level
-  // traps (ustatus/uie/utvec/uepc/ucause/utval/uscratch/uip + URET + medeleg
-  // delegation to U). Default 0 => the M-mode-only core without any U-mode or
+  // isolation on the 5-stage fetch + load/store paths). User-level traps need
+  // USER_TRAPS=1 as well. Default 0 => the M-mode-only core without any U-mode or
   // PMP logic. See the SECURE overlay
-  // blocks in EX for the verified M/U/N + PMP path.
+  // blocks in EX.
   parameter bit              SECURE    = 1'b0
 )(
   input  logic              clk,
   input  logic              rst,
 
-  // Instruction memory (combinational read)
+  // Instruction memory (synchronous read)
   output logic [XLEN-1:0]   imem_addr,    // address of the next fetch (synchronous read)
   output logic              imem_en,      // read enable; imem_rdata must hold while 0
   input  logic [XLEN-1:0]   imem_rdata,
 
-  // Data memory (combinational read, synchronous write in SoC)
+  // Data memory (synchronous read: dmem_rdata one clock after the address)
   output logic [XLEN-1:0]   dmem_addr,
   output logic              dmem_re,
   output logic              dmem_we,
@@ -813,8 +808,7 @@ module five_sipp_esr_core
 
   logic [XLEN-1:0] utvec_r, uepc_r, ucause_r, utval_r, uscratch_r, medeleg_r;
   logic            ustatus_uie, ustatus_upie;   // ustatus.UIE (bit0), UPIE (bit4)
-  // uie/uip modelled as storage only (no U-mode IRQ delivery in this embedded
-  // core); they read/write-back so software sees architectural CSRs.
+  // uie/uip are storage: they read back what was written.
   logic [XLEN-1:0] uie_r, uip_r;
 
   // N user CSRs share the same address mux as the trigger/CSR file (csr_addr_q).
@@ -1109,7 +1103,7 @@ module five_sipp_esr_core
   wire            jalr_mispredict = !idex_pred_taken || (idex_pred_target != jalr_target);
 
   // FENCE.I (Zifencei): MISC-MEM funct3=001. Flush the younger fetched
-  // instruction and refetch from pc+4 (instructions are always 32-bit).
+  // instructions and refetch from the next one.
 
   always_comb begin
     redirect        = 1'b0;

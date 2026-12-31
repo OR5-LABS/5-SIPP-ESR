@@ -1,51 +1,57 @@
 # Configuration Reference
 
-5-SIPP-ESR is configured at build time. The most important switch is the `SECURE`
-configuration; individual features can be included or omitted to trade area for
-capability.
+5-SIPP-ESR is configured at build time. The main switch is the `SECURE`
+parameter of `five_sipp_esr_core`.
 
 ## Configurations
 
 | Configuration | Privilege | PMP / Smepmp | Register file | Use case |
 |---------------|-----------|------------|---------------|----------|
-| **Default** | Machine only | — | plain | smallest footprint |
-| **`SECURE`** | Machine + User (+ user-trap delegation) | 8-region PMP + Smepmp | Standard (ECC module not yet integrated) | isolation |
+| **Default** (`SECURE = 0`) | Machine only | — | standard | smaller area |
+| **`SECURE = 1`** | Machine + User | 8-region PMP + Smepmp | standard | isolation |
 
-Enable the secure configuration with the `SECURE` RTL parameter, or at compile
-time with `-DFIVE_SIPP_ESR_SECURE`.
+Enable the secure configuration with the RTL parameter:
+`five_sipp_esr_core #(.SECURE(1))`. The reference SoC `five_sipp_esr_soc` and the
+`fpga/arty_a7` design use the default configuration.
 
 ## Always present
 
 - 5-stage in-order pipeline (IF/ID/EX/MEM/WB) with forwarding + load-use interlock
-- RV32IMAC + full `B` (Zba/Zbb/Zbc/Zbs)
-- gshare + BTB + RAS branch predictor
+- RV32IMAC, `B` (Zba/Zbb/Zbs), Zbc, Zicond, Zcb, Zicsr, Zifencei
+- gshare + BTB + RAS branch predictor (can be turned off with `BPRED = 0`)
 - hardware misaligned load/store
-- machine-mode traps, timers, and interrupts
-- hardware debug triggers (`mcontrol6`)
-- RISC-V External Debug (JTAG DTM + Debug Module)
+- machine-mode traps and interrupts (timer, software, external)
+- two hardware debug triggers (`mcontrol6`)
+- debug port for the Debug Module (`five_sipp_esr_debug`: JTAG DTM + DM, connected in the reference SoC)
 - native memory interface
 
 ## Optional / configurable
 
 | Feature | How | Notes |
 |---------|-----|-------|
-| User mode + user-trap delegation | `SECURE` | M/U privilege; delegation follows the withdrawn `N` draft (never ratified) |
-| PMP + Smepmp | `SECURE` | 8 regions, TOR/NA4/NAPOT, `mseccfg` |
-| Register-file SECDED ECC | not yet integrated | standalone module, unit-tested with `build.sh ecc` |
-| AXI4-Lite bus | instantiate `five_sipp_esr_axi_lite` | optional; default SoC uses the native interface |
-| FreeRTOS | `rtos/` | preemptive RTOS port + demo |
+| User mode | `SECURE = 1` | M/U privilege |
+| User-trap delegation | `SECURE = 1` and `USER_TRAPS = 1` | off by default; follows the `N` draft |
+| PMP + Smepmp | `SECURE = 1` | 8 regions, TOR/NA4/NAPOT, `mseccfg` |
+| Predictor size | `BHT_BITS` (9), `BTB_BITS` (7), `GHR_BITS` (4) | 512 counters, 128 targets, 4 bits of history |
+| Reset address | `RESET_PC` (0) | |
+| FreeRTOS | `rtos/` | demo with preemptive tasks; the kernel is downloaded on first use |
 
 ## Build-driver targets
 
 | Target | Meaning |
 |--------|---------|
 | `sim` | compile + smoke (default) |
-| `cosim` | + golden-model co-simulation |
+| `cosim` | + comparison with a Python RV32IM model |
 | `rvfi` | RVFI self-check |
 | `debug` | JTAG / Debug-Module self-check |
 | `trigger` | hardware breakpoint / watchpoint self-check |
-| `axi` | AXI4-Lite master BFM test |
-| `priv` | `SECURE`: M/U privilege, user-trap delegation + PMP tests |
+| `trigprio` | triggers against exceptions, interrupts, CSR writes and `MRET` |
+| `irq` | interrupts, vectored traps, debug halt and single step |
+| `undef` | undefined `SYSTEM` and `MISC-MEM` codes |
+| `axi` | AXI4-Lite bridge test |
+| `ecc` | unit test of the SECDED register file |
+| `fpga` | simulation of the FPGA bring-up SoC |
+| `priv` | `SECURE = 1`, `USER_TRAPS = 1`: M/U privilege, PMP, Smepmp and user-trap delegation tests |
 | `rtos` | FreeRTOS preemptive multitasking demo |
 | `clean` | remove build artifacts |
 

@@ -1,10 +1,9 @@
 // ============================================================================
-// five_sipp_esr_fpga.sv — Synthesizable FPGA SoC for 5-SIPP-ESR (RV32IMC, 5-stage).
+// five_sipp_esr_fpga.sv — Synthesizable FPGA SoC for 5-SIPP-ESR (default configuration).
 //
 // Board-independent minimal SoC: the core plus a unified dual-port block RAM
-// (synchronous read on the rising edge, $readmemh init), the reused five_sipp_esr_uart, LEDs, a minimal
-// CLINT and a tohost sink. The JTAG Debug Module is intentionally omitted to
-// keep this bring-up template small (the debug pins are tied off).
+// (synchronous read on the rising edge, $readmemh init), the reused five_sipp_esr_uart, LEDs, a
+// CLINT and a tohost sink. The debug pins are tied off.
 //
 // Address map:
 //   0x0000_0000.. : RAM (MEM_WORDS words)   0x1000_0000 : UART

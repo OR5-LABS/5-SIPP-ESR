@@ -1,9 +1,5 @@
 // ============================================================================
-// five_sipp_esr_pkg.sv — Shared types & constants for the 5-SIPP-ESR RV32IM core.
-//
-// 5-SIPP-ESR is the clean, golden-co-simulated reference
-// RISC-V core. RV32IM, 5-stage in-order, machine-mode.
-// Authored from scratch as a verified baseline.
+// five_sipp_esr_pkg.sv — Shared types & constants for the 5-SIPP-ESR core.
 // ============================================================================
 `ifndef FIVE_SIPP_ESR_PKG_SV
 `define FIVE_SIPP_ESR_PKG_SV

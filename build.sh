@@ -2,11 +2,11 @@
 # ============================================================================
 # 5-SIPP-ESR build & test driver (Verilator; Icarus Verilog for axi/ecc/rtos).
 #
-#   ./build.sh [sim|cosim|rvfi|debug|trigger|irq|undef|priv|axi|ecc|rtos|fpga|clean]
+#   ./build.sh [sim|cosim|rvfi|debug|trigger|trigprio|irq|undef|priv|axi|ecc|rtos|fpga|clean]
 #
-# 5-SIPP-ESR is the clean, golden-co-simulated 5-stage in-order RV32IMAC(+B) core.
+# 5-SIPP-ESR is a 5-stage in-order RV32IMACB core.
 # The datapath leaf cells (ALU / muldiv / regfile / CSR / RVC / immgen / branch
-# / decoder / PMP) live in rtl/common; the core, SoC, UART, AXI4-Lite wrapper,
+# / decoder / PMP) live in rtl/common; the core, SoC, UART, AXI4-Lite bridge,
 # the hardware-trigger unit and the RISC-V Debug Module live in rtl/.
 #
 # Every target exits non-zero unless its testbench reports its PASS verdict
@@ -105,7 +105,7 @@ if [[ "$ACTION" == "priv" ]]; then
 fi
 
 if [[ "$ACTION" == "rtos" ]]; then
-  # Port + run a REAL preemptive RTOS (FreeRTOS) on 5-SIPP-ESR. Builds the kernel
+  # Run a preemptive RTOS demo (FreeRTOS) on 5-SIPP-ESR. Builds the kernel
   # + RISC-V port + 5-SIPP-ESR BSP into an IMEM image, runs it on the SoC sim
   # (CLINT tick + UART console) and asserts the transcript plus a negative
   # control (tick disabled -> demo stalls). See rtos/run_rtos.py, which exits
@@ -211,9 +211,7 @@ if [[ "$ACTION" == "undef" ]]; then
 fi
 
 if [[ "$ACTION" == "axi" ]]; then
-  # OPTIONAL AXI4-Lite MASTER bridge — standalone leaf cell + slave-mem BFM tb.
-  # The default five_sipp_esr_soc + compliance path never instantiate it (unchanged).
-  # Runs under Icarus: the task-driven testbench times out under Verilator 5.020.
+  # AXI4-Lite master bridge — standalone module + slave-mem BFM tb. Runs under Icarus.
   echo "Building 5-SIPP-ESR AXI4-Lite MASTER bridge sim (Icarus)..."
   "$IVERILOG" -g2012 -I"$C" -I"$R" -o sim/tb_five_sipp_esr_axi.vvp \
     "$C/five_sipp_esr_pkg.sv" "$R/five_sipp_esr_axi_lite.sv" tb/tb_five_sipp_esr_axi.sv
@@ -223,7 +221,7 @@ fi
 
 if [[ "$ACTION" == "ecc" ]]; then
   # SECDED-protected register file leaf cell: single-bit correct, double detect.
-  # Runs under Icarus: Verilator 5.020 aborts with an internal error on this cell.
+  # Runs under Icarus.
   echo "Building 5-SIPP-ESR regfile ECC (SECDED) unit sim (Icarus)..."
   "$IVERILOG" -g2012 -I"$C" -o sim/tb_regfile_ecc.vvp \
     "$C/five_sipp_esr_pkg.sv" "$C/five_sipp_esr_regfile_ecc.sv" tb/tb_regfile_ecc.sv

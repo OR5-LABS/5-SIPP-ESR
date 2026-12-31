@@ -1,9 +1,9 @@
 // ============================================================================
-// five_sipp_esr_csr.sv — Machine-mode CSR file with trap/MRET support.
+// five_sipp_esr_csr.sv — CSR file with trap/MRET support; optional User mode and PMP.
 //
 // Single read port (combinational) + single write port (CSR instructions),
-// plus a trap interface used by the EX stage. Implements the minimal M-mode
-// register set needed to take ECALL/EBREAK/illegal traps and return via MRET.
+// plus a trap interface used by the EX stage. Holds the machine-mode CSRs,
+// the event counters 3..6 and, if configured, the PMP registers and mseccfg.
 // ============================================================================
 `include "five_sipp_esr_pkg.sv"
 
@@ -284,7 +284,7 @@ module five_sipp_esr_csr
         end
         else unique case (csr_addr)
           CSR_MSTATUS  : begin
-            // Implemented fields only (no S-mode, no FP): the others read 0.
+            // Implemented fields; the others read 0.
             mstatus <= csr_wdata & (U_MODE ? 32'h0022_1888 : 32'h0000_1888);
             // MPP WARL: an unimplemented mode (S=01, reserved=10) keeps the old value
             if (csr_wdata[12:11] == 2'b01 || csr_wdata[12:11] == 2'b10)

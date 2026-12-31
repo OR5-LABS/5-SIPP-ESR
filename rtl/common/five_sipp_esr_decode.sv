@@ -1,9 +1,9 @@
 // ============================================================================
-// five_sipp_esr_decode.sv — base RV32IM(C) instruction decoder (shared leaf cell).
+// five_sipp_esr_decode.sv — instruction decoder: RV32IM, B, Zbc, Zicond, Zicsr, Zifencei.
 //
 // One combinational decode of the (already RVC-expanded) 32-bit instruction
-// into the core's control bundle + the selected immediate. This is the single
-// source of truth for instruction decode, instantiated by five_sipp_esr_core.
+// into the core's control bundle + the selected immediate. Atomics and
+// URET are decoded in five_sipp_esr_core.
 // ============================================================================
 `include "five_sipp_esr_pkg.sv"
 

@@ -1,24 +1,24 @@
 # Verification of 5-SIPP-ESR
 
-Each stage below states what it checks and what it does not. Results are only quoted together
-with the RTL hash they belong to (`find rtl -name '*.sv' | sort | xargs sha256sum | sha256sum`,
-run inside `rtl/`, first 16 digits).
+Results are quoted together with the RTL hash they belong to (`find rtl -name '*.sv' | sort | xargs
+sha256sum | sha256sum`, run inside `rtl/`, first 16 digits). The results are in [tests.md](../tests.md).
 
-| Stage | Entry point | What it shows | What it does not show |
+| Stage | Entry point | What it checks | Settings |
 |---|---|---|---|
-| Certification tests | `act/` | The RISC-V Architectural Certification Tests (the successor of riscof), self-checking ELFs whose expected values come from the Sail reference model | Not a full verification: directed tests only. Smepmp, triggers and debug have no tests there |
-| Bounded formal | `formal/` | riscv-formal checks on the RVFI port: no counterexample within the stated number of cycles from reset, for any program and any memory contents | Not an unbounded proof. Multiply/divide arithmetic is replaced by riscv-formal's alternative operations; atomics and CSR contents are not modelled; no program arms a trigger or writes `mseccfg`; with SECURE=1 a checked instruction that ends in a PMP access fault is excluded (see the PMP proof); predictor tables are shrunk |
-| Equivalence | `formal/equiv.sh` | Two commits of a 3-SIPP core are the same circuit in a given configuration | Says nothing about whether that circuit is right |
-| PMP proof | `formal/pmp_run.sh` | Unbounded proof (k-induction) that access faults are exactly what the PMP rules demand and that a denied access has no effect, SECURE=1 | Smepmp (`mseccfg` is assumed 0), the value of `mtval` |
-| Spike lockstep | `lockstep/` | Random programs from riscv-dv's Python generator, every retired instruction compared with Spike (PC, encoding, privilege, register write, store) | No asynchronous interrupts; counter values are not compared |
-| Lint | `lint.sh` | Verilator `-Wall` without unreviewed messages | - |
+| Certification tests | `act/` | The RISC-V Architectural Certification Tests: self-checking programs whose expected values come from the Sail reference model | `SECURE` = 0 and 1 |
+| Bounded formal | `formal/` | riscv-formal checks on the RVFI port: no counterexample within the stated number of cycles from reset, for any program and any memory contents | Multiply and divide use riscv-formal's alternative operations; `mseccfg` and the triggers stay at their reset values; small predictor tables; with `SECURE` = 1 an access fault of the checked instruction is left to the PMP proof |
+| Equivalence | `formal/equiv.sh` | Two commits of a 3-SIPP core are the same circuit in a given configuration | - |
+| PMP proof | `formal/pmp_run.sh` | Unbounded proof (k-induction) that access faults are exactly what the PMP rules demand and that a denied access has no effect | `SECURE` = 1, `mseccfg` = 0, debug port idle |
+| Spike lockstep | `lockstep/` | Random programs from riscv-dv's Python generator: PC, encoding, privilege, register write and store of every retired instruction compared with Spike | Synchronous traps |
+| Comparison with Spike as a library | `spike/` | Random programs with traps and interrupts; the whole trap state (with `SECURE` = 1 also PMP and Smepmp) is compared with Spike before every instruction, register write and stores after it. With `plant`: one bug at a time, which must be found | `SECURE` = 0 and 1 |
+| Lint | `lint.sh` | Verilator `-Wall` with reviewed waivers (`lint.vlt`) | `SECURE` = 0 and 1 |
 
 `tb/` holds the shared testbench: the core with a synchronous 16 MB RAM and test devices, an
 ELF loader and an instruction trace.
 
 ## Tools
 
-Nothing from other projects is copied here. Versions used:
+The tools come from their own projects. Versions used:
 
 | Tool | Version |
 |---|---|
@@ -56,5 +56,5 @@ verif/lint.sh
 ## Architectural choices declared to the certification tests
 
 `act/mkconfig.py` is the list: hardware misaligned loads and stores, `mtval` written on every
-synchronous trap that defines it, four extra performance counters, no user-level counters,
-`mcounteren` and `mcountinhibit` read as zero, 8 usable PMP entries of 16 in the SECURE build.
+synchronous trap that defines it, four programmable event counters, machine-level counters,
+`mcounteren` = 0 and 8 PMP entries in the SECURE build.

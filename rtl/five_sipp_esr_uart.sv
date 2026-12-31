@@ -8,12 +8,12 @@
 //                   bit2 = tx_empty (== !tx_busy)
 //                   bit3 = rx_overrun (sticky, cleared on status read)
 //   0x4 R : rx data byte  (reading clears rx_ready)
-//   0x8 RW: baud_div      (clocks per bit; low byte written each store)
+//   0x8 RW: baud_div      (clocks per bit; a store sets it to the byte written, 0..255)
 //
 // Simulation: writes to tx data ALSO $write the byte to stdout so the sim
 // transcript captures the console with no extra harness. This is a real
 // synthesizable shifter (start + 8 data + stop, LSB-first) for FPGA; the
-// $write is guarded translate_off / SIMULATION so it is sim-only.
+// $write is guarded by translate_off so it is sim-only.
 // ============================================================================
 `default_nettype none
 

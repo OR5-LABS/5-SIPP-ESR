@@ -1,6 +1,6 @@
 // ============================================================================
 // five_sipp_esr_arty_a7.sv — Digilent Arty A7-100T top for the 5-SIPP-ESR SoC.
-// Device: xc7a100tcsg324-1.  Runs directly at the board 100 MHz oscillator.
+// Device: xc7a100tcsg324-1.  Runs at 25 MHz (100 MHz board oscillator / 4).
 //
 //   CLK100        E3    ck_rst  C2 (active-low)
 //   led[3:0]      H5 J5 T9 T10   (firmware walking-1 pattern)
@@ -17,7 +17,7 @@ module five_sipp_esr_arty_a7 (
   input  wire       uart_txd_in,   // RX
   output wire       uart_rxd_out   // TX
 );
-  // Divide 100MHz to 25MHz to meet setup timing (max freq is ~42MHz)
+  // 100 MHz / 4 = 25 MHz. fpga/arty_bench runs the core at 105 MHz.
   reg [1:0] clk_div = 0;
   always @(posedge CLK100) clk_div <= clk_div + 1;
   wire sys_clk;

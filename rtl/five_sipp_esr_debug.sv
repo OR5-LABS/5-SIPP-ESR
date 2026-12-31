@@ -1,9 +1,8 @@
 // ============================================================================
 // five_sipp_esr_debug.sv — RISC-V External Debug (Debug Spec 0.13.2) for 5-SIPP-ESR.
 //
-// Provides what PicoRV32 (only a partial/custom debug port) and a base SERV do
-// not ship by default: a *standard* Debug Transport Module (JTAG DTM) + Debug
-// Module (DM) that OpenOCD + GDB drive out of the box.
+// Debug Transport Module (JTAG DTM) + Debug Module (DM).
+// Testbench: tb/tb_five_sipp_esr_debug.sv.
 //
 //   JTAG TAP (IDCODE / DTMCS / DMI / BYPASS)
 //     └─ DMI  →  Debug Module registers
@@ -12,8 +11,8 @@
 //                  sbcs / sbaddress0 / sbdata0     (System Bus Access: memory)
 //
 // The whole transport runs in the core clock domain by oversampling TCK with a
-// 2-FF synchroniser + rising-edge detect (TCK must be ≪ clk — true for any
-// real JTAG adapter). This keeps the design single-clock: synthesizable and
+// 2-FF synchroniser + rising-edge detect (TCK must be much slower than
+// clk). This keeps the design single-clock: synthesizable and
 // directly co-simulable with the core, no async DMI CDC FIFO needed.
 //
 // Hart access:
@@ -180,7 +179,7 @@ module five_sipp_esr_debug #(
       1'b0,                 // impebreak
       2'd0,
       resumeack, resumeack, // allresumeack / anyresumeack  [17:16]
-      2'd0,                 // havereset (allhavereset/anyhavereset) [15:14] (simplified)
+      2'd0,                 // havereset (allhavereset/anyhavereset) [15:14]
       1'b0,1'b0,
      ~dbg_halted, ~dbg_halted, // allrunning/anyrunning [11:10]
       dbg_halted, dbg_halted,  // allhalted/anyhalted   [9:8]

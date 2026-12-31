@@ -2,11 +2,11 @@
  * five_sipp_esr.ld -- Linker script for the 5-SIPP-ESR FreeRTOS BSP.
  *
  * 5-SIPP-ESR SoC memory map (see five_sipp_esr_soc.sv):
- *   IMEM : 0x0000_0000, 32 KB (8192 words) -- combinational-read program ROM.
+ *   IMEM : 0x0000_0000, program memory; the demo uses the first 32 KB of 64 KB.
  *          Only IMEM is loaded from the +IMEM=<hex> plusarg, so ALL bytes that
  *          must exist at reset (text, rodata, and the *load image* of .data)
  *          live here.
- *   DRAM : 0x8000_0000, 32 KB (8192 words) -- read/write; stack, heap, .bss,
+ *   DRAM : 0x8000_0000, the first 32 KB of 64 KB -- read/write; stack, heap, .bss,
  *          and the run-time copy of .data.
  *
  * .data is placed with VMA in DRAM but LMA (load address) in IMEM; the reset

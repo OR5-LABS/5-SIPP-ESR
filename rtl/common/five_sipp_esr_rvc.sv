@@ -1,5 +1,5 @@
 // ============================================================================
-// five_sipp_esr_rvc.sv — RV32C 16-bit → 32-bit instruction expander (combinational)
+// five_sipp_esr_rvc.sv — RV32C + Zcb 16-bit → 32-bit instruction expander (combinational)
 // ============================================================================
 
 `default_nettype none

@@ -1,28 +1,28 @@
 # Privilege & Security
 
 5-SIPP-ESR runs in **Machine mode** by default. The **`SECURE`** configuration adds
-a full privilege split, memory protection, and register-file error correction —
-turning the core into a small isolation- and reliability-capable processor.
+User mode and memory protection (PMP with Smepmp).
 
 ## Privilege modes (`SECURE`)
 
 - **Machine (M)** — full access; the reset mode and trap-handling mode.
 - **User (U)** — reduced privilege for application code; M-only CSR access and
   privileged instructions trap to Machine mode.
-- **N (user traps)** — selected exceptions can be *delegated* to User mode via
-  `medeleg`, handled through the user trap CSRs (`utvec`/`uepc`/`ucause`/…) and
+- **User traps** — a further option (`USER_TRAPS = 1`, off by default) after the
+  `N` draft: selected exceptions can be *delegated* to User mode via `medeleg`, handled through the user trap CSRs (`utvec`/`uepc`/`ucause`/…) and
   returned with `URET`, all without leaving User mode.
 
 `mret` drops to the privilege recorded in `mstatus.MPP`; a U-mode `ecall`
-returns to Machine mode with cause 8.
+returns to Machine mode with cause 8. `WFI` in User mode is a no-op, or an illegal
+instruction if `mstatus.TW` is set.
 
 ## Physical Memory Protection (PMP)
 
 The `SECURE` core includes an **8-region PMP**:
 
 - **Matching:** TOR (top-of-range), NA4, and NAPOT.
-- **Permissions:** read / write / execute, checked on instruction fetch and on
-  load/store *after* address generation.
+- **Permissions:** read / write / execute, checked on instruction fetch, loads,
+  stores and atomics. An access that crosses a word boundary is checked for both words.
 - **Locking:** locked entries apply to Machine mode too.
 - **Smepmp (`mseccfg`):** Machine Mode Lockdown (`MML`: the Smepmp 1.0
   permission table, where locked rules are M-mode-only, unlocked rules are
@@ -38,19 +38,23 @@ A U-mode access that violates a PMP region raises a precise access fault
 (instruction = cause 1, load = cause 5, store/AMO = cause 7) with the faulting
 address in `mtval`; the Machine handler can inspect and recover.
 
+That an access fault is raised exactly when the PMP rules demand it, and that a denied
+access has no effect, is formally proven for any number of cycles with `mseccfg` = 0 and
+the debug port idle. The Smepmp rules are tested with a directed program and with random
+programs compared with Spike.
+
 ## Register-file ECC (SECDED)
 
 A **SECDED** (single-error-correct, double-error-detect) register file module,
 `rtl/common/five_sipp_esr_regfile_ecc.sv`, stores each register with ECC check bits,
-corrects single-bit errors on read and detects double-bit errors. It is
-unit-tested on its own (`build.sh ecc`) but is **not yet integrated** into the
-5-SIPP-ESR core: every configuration, including `SECURE`, currently uses the
-standard register file.
+corrects single-bit errors on read and detects double-bit errors. It is a
+standalone module with its own unit test (`build.sh ecc`); the core uses
+`five_sipp_esr_regfile.sv`.
 
-## What the tests prove
+## Directed tests
 
-The `build.sh priv` target runs directed tests that demonstrate, each with a
-load-bearing negative control:
+The `build.sh priv` target runs 18 programs on a core with `SECURE = 1` and
+`USER_TRAPS = 1`. Among them, with negative controls:
 
 - entering User mode and returning via `ecall` (correct cause);
 - a U-mode M-CSR access trapping as illegal;

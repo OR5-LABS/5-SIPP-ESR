@@ -1,34 +1,31 @@
 # 5-SIPP-ESR
 
-**5-SIPP-ESR** is a clean, feature-complete **5-stage pipelined RV32IMAC** processor
-core with the **`B`** bit-manipulation extension. It is built as a *golden
-reference*: every retired instruction is checked, cycle by cycle, against an
-independent RV32IM ISA model, so the RTL is known-correct rather than merely
-plausible.
+**5-SIPP-ESR** is a **5-stage pipelined RV32IMAC** processor core with the **`B`**
+bit-manipulation extension. It is tested in simulation against the RISC-V architecture
+tests and, with random programs, against Spike; bounded formal checks cover the pipeline.
+The [test report](https://github.com/OR5-LABS/5-SIPP-ESR/blob/main/tests.md) has all results.
 
-It targets embedded and control-plane roles that want a well-verified,
-mid-range in-order pipeline with a real branch predictor, standard bus
-integration, memory protection, and debug — microcontrollers, real-time
-controllers, secure elements, and FPGA soft cores.
+It is meant for embedded use: microcontrollers, real-time controllers and FPGA soft
+cores that want a branch predictor, debug and, as an option, memory protection.
 
 ## What you get
 
-- **RV32IMAC** base, plus the full **`B`** bit-manipulation set
-  (`Zba` / `Zbb` / `Zbc` / `Zbs`), with `Zicsr`.
-- A **5-stage in-order pipeline** (IF / ID / EX / MEM / WB) with full forwarding
-  and a single load-use interlock.
+- **RV32IMAC** base, plus **`B`** (`Zba` / `Zbb` / `Zbs`), `Zbc`, `Zicond`, `Zcb`,
+  `Zicsr` and `Zifencei`.
+- A **5-stage in-order pipeline** (IF / ID / EX / MEM / WB) with forwarding and
+  a one-cycle load-use interlock.
 - A **dynamic branch predictor** — gshare direction predictor + BTB + return
   address stack.
-- Optional **M/U privilege** with user-trap delegation and an **8-region PMP**
-  (with Smepmp) in the `SECURE` configuration. A SECDED-ECC register file
-  module is included and unit-tested but not yet integrated into the core.
+- Optional **M/U privilege** and an **8-region PMP** (with Smepmp) in the `SECURE`
+  configuration; user-trap delegation is a further option, off by default.
 - Hardware **debug triggers** (breakpoints / watchpoints).
 - Hardware **misaligned** load/store support.
 - **RISC-V External Debug** (JTAG DTM + Debug Module).
-- An **AXI4-Lite** bus wrapper.
-- A ready-to-run **FreeRTOS** port.
-- A **verification** flow: golden-model co-simulation, RVFI, a Debug-Module
-  self-check, trigger/AXI self-checks and SECURE privilege tests.
+- **Standalone modules**, each with its own test bench: an AXI4-Lite master bridge and a
+  SECDED-ECC register file.
+- A **FreeRTOS** demo with preemptive tasks, run in simulation.
+- A **regression**: co-simulation of the smoke program, RVFI trace check, debug,
+  trigger, interrupt, privilege, AXI and ECC self-checks.
 
 ## Where to start
 

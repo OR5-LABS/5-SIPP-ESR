@@ -2,15 +2,15 @@
 // five_sipp_esr_soc.sv — Minimal SoC wrapper for simulation/bring-up.
 //
 // Address map:
-//   0x0000_0000 .. : IMEM  (program, word array, combinational read)
+//   0x0000_0000 .. : IMEM  (program, word array)
 //   0x0200_xxxx    : CLINT (mtime/mtimecmp/msip)
 //   0x1000_0000    : UART  (console: 0x0 tx/status, 0x4 rx, 0x8 baud)
 //   0x2000_0000    : tohost (store here to end the test: 1=PASS, 2=FAIL)
 //   0x8000_0000 .. : DRAM  (data, word array)
 //
 // IMEM is loaded from the +IMEM=<file> plusarg by the testbench via the
-// public `imem` array. Functional model: combinational memory; the FPGA
-// targets (see fpga/) wrap registered BRAM around the same core.
+// public `imem` array. The memories behave like block RAM: the address is
+// registered, the data follows one clock later. The FPGA designs are in fpga/.
 // ============================================================================
 `include "five_sipp_esr_pkg.sv"
 

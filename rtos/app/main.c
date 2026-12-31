@@ -1,14 +1,12 @@
 /* ==========================================================================
  * main.c -- 5-SIPP-ESR FreeRTOS demo.
  *
- * Proves a REAL preemptive RTOS running on the 5-SIPP-ESR core (RV32IMAC,
- * 5-stage in-order):
+ * Preemptive multitasking on the 5-SIPP-ESR core, run in simulation:
  *   - Two tasks context-switching under PREEMPTIVE CLINT timer ticks.
  *   - A producer/consumer QUEUE (Producer -> Consumer, integer payloads).
  *   - A counting SEMAPHORE (Producer gives, Consumer takes).
  *   - A compute-bound "Worker" task that must be PREEMPTED by the tick (it
- *     never blocks voluntarily), proving the tick -- not cooperative yielding
- *     -- drives the scheduler.
+ *     never blocks voluntarily).
  *
  * All console output goes through the 5-SIPP-ESR UART; the sim captures it. The
  * Python harness (run_rtos.py) asserts the interleaving + queue values.

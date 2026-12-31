@@ -1,18 +1,14 @@
 // ============================================================================
-// five_sipp_esr_axi_lite.sv — AXI4-Lite MASTER bridge for the 5-SIPP-ESR data port.
+// five_sipp_esr_axi_lite.sv — AXI4-Lite MASTER bridge.
 //
-// Every commercial RISC-V core ships a standard bus. This wrapper adapts a
-// simple request/response memory interface (the same addr/wdata/byte-strobe
-// shape as the core's dmem port, plus a valid/ready handshake so it can throttle
-// a single-cycle core) into a compliant AXI4-Lite MASTER: the five channels
+// Adapts a simple request/response memory interface (the addr/wdata/byte-strobe
+// shape of the core's dmem port, plus a valid/ready handshake) to an
+// AXI4-Lite MASTER: the five channels
 // AW, W, B (writes) and AR, R (reads), each with VALID/READY handshakes and
 // WSTRB byte strobes. One outstanding transaction at a time (AXI4-Lite allows
-// this) — simple, correct, and directly synthesizable onto an AXI fabric.
+// this).
 //
-// OPTIONAL: this is a standalone leaf cell. The existing non-AXI five_sipp_esr_soc and
-// the compliance path never instantiate it, so they are byte-for-byte unchanged.
-// A design that wants an AXI bus wraps the core's dmem port with this bridge
-// (drive req_valid on dmem_re|dmem_we, hold the core until req_ready+rsp_valid).
+// Standalone module; testbench: tb/tb_five_sipp_esr_axi.sv.
 //
 // AXI4-Lite conventions honoured:
 //   * 32-bit address + 32-bit data; WSTRB[3:0] byte strobes on writes.

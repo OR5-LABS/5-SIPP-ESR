@@ -8,7 +8,7 @@
 //   tdata2  (0x7A2) — the match value (a PC for execute, an address for l/s).
 //   tinfo   (0x7A4) — read-only: bitmask of supported trigger types (bit 6).
 //
-// Two trigger kinds are supported (Ibex/SiFive class), selectable per-trigger:
+// Two trigger kinds are supported, selectable per-trigger:
 //   * EXECUTE (PC-match) breakpoint  — mcontrol6.execute=1, matches instr PC.
 //   * LOAD/STORE (address-match) watchpoint — mcontrol6.load/store=1, matches
 //     the data-access address.
@@ -20,14 +20,15 @@
 //
 // mcontrol6 (tdata1) layout we model (RV32, type in [31:28]):
 //   [31:28] type   = 4'h6  (mcontrol6)
-//   [27]    dmode  (only writable from debug mode — modeled as freely writable)
+//   [27]    dmode  (stored as written)
 //   [21]    hit0   (sticky: set when this trigger has fired)
-//   [19]    select (0 = match on address/PC value; 1 = data — unsupported here)
+//   [19]    select (0 = match on address/PC value)
 //   [18:16] size   (0 = any)
 //   [15:12] action (0 = raise breakpoint exception, 1 = enter debug mode)
-//   [11]    chain  (unsupported; 0)
-//   [10:7]  match  (0 = equal — the only mode we implement)
+//   [11]    chain  (0)
+//   [10:7]  match  (0 = equal)
 //   [6]     m      (match in machine mode)
+//   [3]     u      (match in user mode)
 //   [2]     execute (fire on instruction fetch/execute of tdata2)
 //   [1]     store   (fire on store to tdata2)
 //   [0]     load    (fire on load from tdata2)

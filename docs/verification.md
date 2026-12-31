@@ -1,29 +1,34 @@
 # Verification
 
-5-SIPP-ESR is built as a *golden reference*, so verification is central: from quick
-self-checking smoke tests to lock-step co-simulation against an independent
-golden model and a formal interface.
+This page describes the regression in this repository. The results of the architecture
+tests, `riscv-tests`, the comparison with Spike, the formal checks and the PMP proof are in the
+[test report](https://github.com/OR5-LABS/5-SIPP-ESR/blob/main/tests.md).
 
-## Golden co-simulation
+## Co-simulation
 
 `build.sh cosim` runs the smoke program on the RTL **and** on an independent
-golden **RV32IM ISA model** (`tools/golden_rv32im.py`), comparing the committed
-instruction stream retire-by-retire (PC, instruction, register writes). Any
-divergence is reported at the first mismatching instruction.
+Python **RV32IM model** (`tools/golden_rv32im.py`), comparing every retired
+instruction (PC, instruction, register writes) and reporting the first mismatch.
 
 ```
-[cosim] MATCH — 142 retires identical. RTL is ISA-correct.
+[cosim] MATCH — 142 retires identical.
 ```
 
 ## Debug, trigger, AXI, and SECURE self-checks
 
-- `build.sh debug` — halt / GPR access / resume / single-step over the Debug
-  Module.
-- `build.sh trigger` — execute breakpoint + load/store watchpoint, with
+- `build.sh debug` — halt / register and memory access / resume / single-step over the
+  Debug Module.
+- `build.sh trigger` — execute breakpoint + store watchpoint, with
   near-miss negative controls.
+- `build.sh trigprio` — 58 runs of triggers against exceptions, interrupts, CSR writes and
+  `MRET` of the same instruction.
+- `build.sh irq` — interrupts enabled by a CSR write or `MRET`, vectored traps, debug halt
+  and single step.
 - `build.sh undef` — reserved codes next to `ECALL`, `EBREAK`, `MRET`, `WFI`, the CSR
   instructions and the fences raise an illegal-instruction exception, in M- and U-mode.
 - `build.sh axi` — AXI4-Lite bridge word/sub-word integrity (`OKAY` responses).
+- `build.sh ecc` — unit test of the standalone SECDED register file.
+- `build.sh fpga` — the FPGA bring-up SoC: UART output and LEDs.
 - `build.sh priv` — SECURE M/U privilege, user-trap delegation, PMP (including
   atomics) and Smepmp machine-mode-lockdown (`mseccfg.MML`) directed tests.
 
@@ -33,6 +38,6 @@ and PASS/FAIL line counts with `tests/expected.txt`.
 
 ## RTOS integration test
 
-`build.sh rtos` boots a real **FreeRTOS** image on the SoC and asserts a
-multi-task transcript (queue + semaphore + preemptive timer tick), with a
-negative control that disables the tick and confirms preemption is required.
+`build.sh rtos` runs a **FreeRTOS** image on the SoC and checks the output of
+several tasks (queue + semaphore + preemptive timer tick), with a negative control: with
+the tick disabled the demo must stall.

@@ -1,6 +1,6 @@
 # Debug
 
-5-SIPP-ESR implements **RISC-V External Debug**: a JTAG Transport Module (DTM) plus
+5-SIPP-ESR implements **RISC-V External Debug** (specification 0.13): a JTAG Transport Module (DTM) plus
 a Debug Module (DM) that let an external debugger halt the core and inspect or
 modify its state. Hardware triggers add self-hosted breakpoints and watchpoints.
 
@@ -9,28 +9,30 @@ modify its state. Hardware triggers add self-hosted breakpoints and watchpoints.
 - **Halt / resume** — request a halt at an instruction boundary; the core enters
   debug mode, saves the PC to `dpc`, sets `dcsr.cause`, and parks. `resume`
   restores `dpc` and continues.
-- **Single-step** — execute one instruction and re-enter debug.
+- **Single-step** — execute one instruction and re-enter debug. Interrupts are held
+  off while stepping.
 - **Register & memory access** — read and write any GPR (and CSRs) through the
-  abstract command interface while halted, plus system-bus memory access.
-- **`ebreak`** — with the relevant `dcsr` bit set, `ebreak` enters debug mode
-  instead of trapping.
+  abstract command interface while halted, plus 32-bit system-bus memory access.
+- **`ebreak`** — with `dcsr.ebreakm` set, `ebreak` enters debug mode instead of
+  trapping (in User mode too).
 
-The DTM/DM presents a standard JTAG interface, so OpenOCD + GDB drive it in the
-usual way. `build.sh debug` runs a self-check that halts the core, reads a
-computed GPR, writes a new value, resumes, single-steps, and confirms the
-program continues with the debug-written value.
+`build.sh debug` runs a self-check over JTAG that halts the core, reads registers, `misa`
+and `dpc`, writes and reads back a register and a memory word, resumes, checks that the
+program continues, and single-steps one instruction.
 
 ## Hardware triggers
 
-5-SIPP-ESR provides `mcontrol6` triggers (`rtl/five_sipp_esr_trigger.sv`):
+5-SIPP-ESR has two `mcontrol6` triggers (`rtl/five_sipp_esr_trigger.sv`). They compare the
+PC or the data address with `tdata2` for equality. `tdata1` and `tdata2` are written by
+Machine-mode software or by the debugger:
 
 - **Execute (PC-match) breakpoint** — fire when the PC matches `tdata2`.
 - **Load/store (address-match) watchpoint** — fire when a data access matches.
 
 A trigger raises a breakpoint exception (cause 3, `mtval` = the matched PC or
 address) or enters debug mode. Triggers are programmed through `tselect` /
-`tdata1` / `tdata2` and enumerated via `tinfo`. `build.sh trigger` covers both
-trigger kinds with near-miss negative controls.
+`tdata1` / `tdata2` and enumerated via `tinfo`. `build.sh trigger` covers an execute
+and a store trigger, each with a near-miss negative control.
 
 The `m` and `u` bits choose the privilege modes in which a trigger fires. LR counts
 as a load, SC as a store, an AMO as both. The stopped instruction has no effect.

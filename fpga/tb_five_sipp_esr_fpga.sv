@@ -1,7 +1,7 @@
 // ============================================================================
 // tb_five_sipp_esr_fpga.sv — sim check of the synthesizable FPGA SoC.
 // Boots firmware.mem and verifies the demo runs: UART banner + LED activity.
-//   vvp sim/tb_five_sipp_esr_fpga
+//   ./build.sh fpga
 // ============================================================================
 `timescale 1ns/1ps
 

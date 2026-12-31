@@ -1,6 +1,7 @@
 # Instruction Set
 
-5-SIPP-ESR implements **RV32IMAC** plus the full `B` bit-manipulation extension.
+5-SIPP-ESR implements **RV32IMAC** plus the `B` bit-manipulation extension, `Zbc`, `Zicond`,
+`Zcb`, `Zicsr` and `Zifencei`.
 
 ## Base and standard extensions
 
@@ -10,11 +11,14 @@
 | **M** | integer multiply / divide (`MUL`, `MULH*`, `DIV*`, `REM*`) |
 | **A** | atomics — `LR.W` / `SC.W` and the nine `AMO<op>.W` operations |
 | **C** | compressed 16-bit instructions |
+| **Zcb** | additional compressed instructions |
 | **Zicsr** | control-and-status register access |
+| **Zifencei** | `FENCE.I` |
+| **Zicond** | `CZERO.EQZ`, `CZERO.NEZ` |
 
-## Bit-manipulation (`B`)
+## Bit-manipulation (`B` and `Zbc`)
 
-The full ratified `B` set is supported:
+The `B` extension consists of `Zba`, `Zbb` and `Zbs`. `Zbc` is a separate extension:
 
 | Sub-extension | Instructions |
 |---------------|--------------|
@@ -28,21 +32,22 @@ The full ratified `B` set is supported:
 `LR.W` sets a word reservation; `SC.W` succeeds only if the reservation is still
 valid; the nine `AMO<op>.W` variants
 (`swap`, `add`, `and`, `or`, `xor`, `min`, `max`, `minu`, `maxu`) perform a
-read-modify-write to a naturally-aligned word.
+read-modify-write to a naturally-aligned word. A misaligned address raises an
+address-misaligned exception (cause 4 for `LR.W`, 6 for the others). The reservation is
+also lost by any store of the hart.
 
 ## Misaligned access
 
-Naturally-misaligned loads and stores are handled **in hardware** as a two-beat
-memory sequence rather than trapping.
+Misaligned loads and stores are handled **in hardware** rather than trapping. An access
+that crosses a word boundary takes two memory beats.
 
 ## Privileged ISA
 
-Machine mode is always present. The `SECURE` configuration adds User mode and
-the `N` user-trap extension. See
+Machine mode is always present. The `SECURE` configuration adds User mode;
+user-level traps (the `N` draft) need `USER_TRAPS` as well. See
 [Privilege & Security](privilege-and-security.md) and [CSRs](csrs.md).
 
-## Conformance
+## Tests
 
-The RV32IMAC(+C) behaviour is checked against the official RISC-V unit tests and
-lock-step against a golden RV32IM ISA model — see
-[Verification](verification.md).
+The instructions are tested with `riscv-arch-test`, `riscv-tests` and random programs
+compared with Spike — see [Verification](verification.md).

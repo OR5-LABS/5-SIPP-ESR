@@ -2,174 +2,151 @@
 
 # 5-SIPP-ESR
 
+**A 5-stage in-order RV32IMACB core with JTAG debug, hardware triggers and an optional User mode with PMP, for embedded systems and FPGA soft cores**
+
 <p align="center">
-  <img src="https://img.shields.io/badge/ISA-RV32IMACB-2ea44f" alt="ISA"/>
+  <img src="https://img.shields.io/badge/ISA-RV32IMACB-orange" alt="ISA"/>
+  <img src="https://img.shields.io/badge/Pipeline-5--stage%20in--order-purple" alt="Pipeline"/>
   <img src="https://img.shields.io/badge/CoreMark%2FMHz-3.66-0969da" alt="CoreMark/MHz"/>
   <img src="https://img.shields.io/badge/DMIPS%2FMHz-1.72-0969da" alt="DMIPS/MHz"/>
   <img src="https://img.shields.io/badge/Artix--7-105%20MHz-0969da" alt="Artix-7 clock"/>
-  <img src="https://img.shields.io/badge/riscv--arch--test-268%2F268-2ea44f" alt="riscv-arch-test"/>
-  <img src="https://img.shields.io/badge/License-MIT-lightgrey" alt="License"/>
-</p>
-
-<p align="center">
-  <a href="#performance">Performance</a> ·
-  <a href="#verification">Verification</a> ·
-  <a href="#build--test">Build &amp; Test</a> ·
-  <a href="tests.md">Test report</a> ·
-  <a href="https://or5.org">or5.org</a> ·
-  <a href="https://www.linkedin.com/company/open-risc-v/">LinkedIn</a>
+  <a href="https://github.com/OR5-LABS/5-SIPP-ESR/actions/workflows/ci.yml"><img src="https://github.com/OR5-LABS/5-SIPP-ESR/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" alt="License"/></a>
+  <a href="https://www.linkedin.com/company/open-risc-v/"><img src="https://img.shields.io/badge/LinkedIn-Follow-0077B5" alt="LinkedIn"/></a>
+  <a href="https://or5.org"><img src="https://img.shields.io/badge/Visit-or5.org-brightgreen" alt="or5.org"/></a>
 </p>
 
 </div>
 
-**A 5-stage embedded core with hardware isolation.** 5-SIPP-ESR combines RV32IMACB, dynamic branch prediction, JTAG debug and hardware triggers with an optional `SECURE` build whose PMP access checks are formally proven.
-
----
+![Block diagram of 5-SIPP-ESR: five pipeline stages, triggers, memory protection and debug module](diagram.svg)
 
 ## Overview
+
+5-SIPP-ESR issues one instruction per cycle, predicts branches and completes misaligned loads and stores in hardware. A Debug Module gives a JTAG debugger access to registers and memory. The `SECURE` parameter adds User mode and an 8-region PMP with Smepmp; its access checks are formally proven with `mseccfg` = 0.
 
 | | |
 | :--- | :--- |
 | **ISA** | `RV32IMACB_Zicsr_Zifencei_Zbc_Zicond_Zcb` |
-| **Microarchitecture** | 5-stage in-order pipeline (`IF` → `ID` → `EX` → `MEM` → `WB`) with full forwarding |
-| **Branch Prediction** | 512-entry gshare + 128-entry BTB + 8-entry RAS |
-| **Privilege Modes** | Machine (M); optional User (U) in `SECURE` configuration |
-| **Reliability** | SECDED (39, 32) register file as a separate, unit-tested module; **the core does not use it yet** |
-| **Bus Interfaces** | Synchronous-read memory ports (address one cycle before data, no wait states). The AXI4-Lite bridge is a standalone module: the core has no wait input, so it cannot be connected yet |
-| **Debug & Triggers** | RISC-V External Debug via JTAG (debug spec 0.13, DTM + DM) + `Sdtrig` |
+| **Pipeline** | 5 stages, in order, single issue (`IF` → `ID` → `EX` → `MEM` → `WB`) |
+| **Branch prediction** | 512-entry gshare, 128-entry target buffer, 8-entry return stack |
+| **Memory protection** | `SECURE`: 8-region PMP and Smepmp |
+| **Privilege modes** | Machine; with `SECURE` also User |
+| **Interrupts** | Timer, software, external; direct or vectored |
+| **Memory interface** | Synchronous-read instruction and data ports |
+| **Debug** | RISC-V External Debug 0.13 over JTAG, two `mcontrol6` triggers |
 | **Target FPGA** | Digilent Arty A7-100T |
-
----
 
 ## Features
 
+- **Bit manipulation:** Zba, Zbb, Zbs and Zbc, conditional operations with Zicond
 - **Misaligned loads and stores** complete in hardware
-- **Triggers:** execution breakpoints and data watchpoints (`mcontrol6`)
-- **FreeRTOS** port with preemptive multitasking, tested in simulation
-- **User-level trap delegation** (the withdrawn `N` draft) is a separate option, off by default
+- **Debug Module:** halt, resume, single step, register, CSR and memory access
+- **Triggers:** execution breakpoints and data watchpoints, as an exception or as entry to Debug Mode
+- **Event counters:** four programmable counters for branches, loads, stores and more
+- **FreeRTOS:** board support and a preemptive demo
+- **Standalone modules:** an AXI4-Lite master bridge and a SECDED register file, each with its own test bench
 - **Plain SystemVerilog** without proprietary IP
-
----
 
 ## Performance
 
-Measured on a Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0. CoreMark uses the unmodified EEMBC sources and runs for more than 10 seconds; Dhrystone is built without inlining.
+Measured on a Digilent Arty A7-100T with code and data in block RAM, default configuration, GCC 14.2.0. Sources and scripts: [fpga/arty_bench/](fpga/arty_bench/).
 
-| Benchmark | Per MHz | at 105 MHz |
+| Benchmark | Per MHz | At 105 MHz |
 | :--- | :---: | :---: |
-| CoreMark, `rv32im` | **3.658 CoreMark/MHz** | 384.2 CoreMark |
-| Dhrystone 2.1 | **1.724 DMIPS/MHz** | 181.1 DMIPS |
-
-Board logs, benchmark sources and build scripts: [fpga/arty_bench/](fpga/arty_bench/).
-
----
+| CoreMark, `rv32im` | **3.659 CoreMark/MHz** | 384.2 CoreMark |
+| CoreMark, `rv32imc` | **3.515 CoreMark/MHz** | 369.1 CoreMark |
+| Dhrystone 2.1 | **1.725 DMIPS/MHz** | 181.1 DMIPS |
 
 ## FPGA Implementation
 
-Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg324-1` (slowest speed grade).
+The core in the benchmark SoC, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg324-1`.
 
-| | |
+| Resource | Value |
 | :--- | :---: |
-| Clock (timing met) | 105 MHz |
+| Clock | 105 MHz |
 | LUTs | 5,174 |
 | Registers | 1,933 |
 | DSP blocks | 4 |
 | Block RAM | 0 |
 
----
-
 ## Verification
 
 | Method | Result |
 | :--- | :--- |
-| RISC-V architecture tests (`riscv-arch-test`, Sail reference) | **188 / 188**; `SECURE=1` **268 / 268** |
-| Random Machine-mode programs in lockstep with a reference model | 2 million instructions per configuration, 0 mismatches |
-| Bounded formal verification (`riscv-formal`) | **110 / 110** checks; `SECURE=1` **110 / 110** |
-| PMP access faults, `SECURE=1` | proven for any number of cycles (Smepmp unused) |
-| Divider against C arithmetic | 8 million divides, 0 errors |
-| Upstream `riscv-tests` | 111 / 113; `SECURE=1` 112 / 113 |
-| Regression and FreeRTOS suite | 13 / 13 groups |
-| Hardware | CoreMark and Dhrystone validated on the Arty A7-100T, default configuration |
+| RISC-V architecture tests (`riscv-arch-test`) | 188 / 188; `SECURE` 268 / 268 |
+| Random programs against Spike | 4.6 million instructions, equal within the specification |
+| Bounded formal checks (`riscv-formal`) | 110 / 110; `SECURE` 110 / 110 |
+| PMP access checks (`SECURE`, `mseccfg` = 0) | proven for any number of cycles |
+| Regression and FreeRTOS | 13 / 13 groups |
 
-Versions, compiler flags, configurations and logs behind each result: [tests.md](tests.md).
+Full report: [tests.md](tests.md)
 
----
+## Getting Started
 
-## Requirements
+### Requirements
 
 | Tool | Version | Purpose |
 | :--- | :--- | :--- |
-| **Verilator** | 5.0 or later | Cycle-accurate RTL simulation |
-| **Icarus Verilog** | 12.0 or later | Core simulation (`iverilog` / `vvp`) for AXI, ECC, and RTOS |
-| **Python** | 3.10 or later | Test-program builders and co-simulation |
-| **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling RTOS, SECURE tests, and FPGA firmware |
-| **Vivado** | 2023.2 *(optional)* | FPGA builds |
+| Verilator | 5.x (5.020 and 5.036 used) | Simulation |
+| Icarus Verilog | 12.0 or later | `axi`, `ecc` and `rtos` tests |
+| Python | 3.10 or later | Test program generators, co-simulation |
+| RISC-V GCC | 13 or later | Assembly tests, FreeRTOS, benchmarks |
+| Vivado | 2023.2 | FPGA builds |
 
-Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
+`RISCV_TC=/path/to/toolchain/bin` selects a toolchain outside `PATH`.
 
----
-
-## Build & Test
+### Build and test
 
 ```bash
-./build.sh sim         # compile Verilator simulator + run smoke program
-./build.sh cosim       # lock-step co-simulation against golden RV32IM model
-./build.sh rvfi        # RISC-V Formal Interface trace self-check
-./build.sh debug       # JTAG Debug Module verification
-./build.sh trigger     # Sdtrig hardware breakpoints and watchpoints
-./build.sh undef       # undefined SYSTEM and MISC-MEM codes must trap
-./build.sh axi         # AXI4-Lite master bridge protocol validation
-./build.sh priv        # SECURE config tests (M/U privilege, PMP, Smepmp MML)
-./build.sh ecc         # SECDED register file unit test
-./build.sh fpga        # FPGA SoC simulation (UART banner + LED blink)
-./build.sh rtos        # FreeRTOS preemptive multitasking test
-./build.sh clean       # remove build artifacts
-./run_tests.sh         # full regression battery checked against tests/expected.txt
+./build.sh sim       # build the simulator, run the smoke program
+./build.sh cosim     # smoke program against a Python RV32IM model
+./build.sh debug     # Debug Module over JTAG
+./build.sh trigger   # breakpoints and watchpoints
+./build.sh irq       # interrupts
+./build.sh priv      # User mode, PMP, Smepmp
+./build.sh rtos      # FreeRTOS demo (fetches the kernel on first use)
+./run_tests.sh       # all 13 groups, compared with tests/expected.txt
+./build.sh clean     # remove build results
 ```
 
-`make` runs the smoke test; `make help` lists the shortcuts for the other scripts.
+## Parameters
 
-Every script exits non-zero unless the test prints its `PASS` verdict.
+Parameters of `five_sipp_esr_core`; the full list is in the [configuration reference](docs/configuration.md).
 
----
-
-## Configuration Options
-
-5-SIPP-ESR ships in two build-time configurations, selected by the `SECURE` RTL parameter (`five_sipp_esr_core #(.SECURE(1))`):
-
-| Property / Feature | Default | SECURE |
-| :--- | :--- | :--- |
-| **Privilege Modes** | Machine (M) only | Machine (M) + User (U) |
-| **Memory Protection** | — | 8-region PMP + Smepmp (`mseccfg`: MML, MMWP, RLB) |
-| **Target Use Case** | Smallest area footprint | Isolation, security, user-mode trap delegation |
-| **`misa` U-bit** | Not set | Set (bit 20 = 1) |
-| **Locked PMP Regions** | — | Enforced on Machine mode as well |
-
----
+| Parameter | Default | Meaning |
+| :--- | :---: | :--- |
+| `SECURE` | 0 | 1 adds User mode, 8-region PMP and Smepmp |
+| `USER_TRAPS` | 0 | 1 adds delegation of exceptions to User mode (`N` draft), with `SECURE` |
+| `BPRED` | 1 | Branch predictor on |
+| `BHT_BITS`, `BTB_BITS`, `GHR_BITS` | 9, 7, 4 | Predictor sizes |
+| `RESET_PC` | 0 | Reset address |
 
 ## Repository Layout
 
 ```
 5-SIPP-ESR/
-├── rtl/
-│   ├── five_sipp_esr_core.sv       5-stage pipeline, forwarding, branch predictor
-│   ├── five_sipp_esr_soc.sv        minimal SoC wrapper (IMEM, DMEM, CLINT, UART)
-│   ├── five_sipp_esr_axi_lite.sv   AXI4-Lite master bridge
-│   ├── five_sipp_esr_uart.sv       8N1 UART peripheral
-│   ├── five_sipp_esr_trigger.sv    Sdtrig hardware breakpoint & watchpoint engine
-│   ├── five_sipp_esr_debug.sv      JTAG DTM + RISC-V Debug Module (0.13 spec)
-│   └── common/                     shared leaf cells (ALU, MulDiv, RegFile, RegFile ECC,
-│                                   CSR, PMP, RVC, Decode, ImmGen, Branch)
-├── tb/                         testbenches (smoke, RVFI, debug, AXI, triggers, priv)
-├── rtos/                       FreeRTOS port, BSP, and preemption verification
-├── fpga/                       FPGA top-level SoC wrapper + Digilent Arty A7-100T XDC constraints
-├── programs/                   test-program builders
-├── sw/                         firmware, binary-to-hex utilities, bring-up tests
-└── tools/                      golden Python ISA model + co-simulation driver
+├── rtl/             core, reference SoC, Debug Module, triggers, UART, AXI4-Lite bridge
+├── rtl/common/      ALU, divider, decoder, CSRs, PMP, register files
+├── tb/              test benches
+├── programs/, sw/   test programs and FPGA firmware
+├── tools/           Python RV32IM model and co-simulation
+├── rtos/            FreeRTOS board support and demo
+├── fpga/            arty_a7: bring-up design; arty_bench: benchmark SoC
+├── verif/           architecture tests, random programs, formal checks
+├── docs/            documentation pages
+└── tests/           expected results of the regression
 ```
 
----
+## Documentation
+
+- [Test report](tests.md)
+- [Getting started](docs/getting-started.md), [configuration](docs/configuration.md), [FPGA](docs/fpga.md)
+- [Architecture](docs/architecture.md), [branch prediction](docs/branch-prediction.md), [instruction set](docs/isa.md)
+- [CSRs](docs/csrs.md), [traps and interrupts](docs/traps-and-interrupts.md), [privilege and PMP](docs/privilege-and-security.md), [debug](docs/debug.md)
+- [Memory map](docs/memory-map.md), [bus integration](docs/bus-integration.md)
+- [Verification setup](verif/README.md)
+- [Benchmark SoC and scripts](fpga/arty_bench/)
 
 ## License
 
-Released under the [MIT License](LICENSE) — free for commercial, research, and academic use.
+[MIT License](LICENSE)
